@@ -1,0 +1,10 @@
+{
+  "name": "open-world-rpg",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "bake": "node tools/bake.js",
+    "test": "node --test"
+  }
+}

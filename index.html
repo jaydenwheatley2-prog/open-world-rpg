@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>World of Orrendal</title>
+<meta name="claude:search" content="An explorable 3D fantasy world with ten regions, ten cities, villages, rivers, roads and landmarks. Starts as a tilted 3D map seen from above; click a city or any spot to teleport there, then fly or walk around and change the time of day. An open-world RPG map viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f6f1e4;--mut:#c3cfc6;--deep:#12312c;--pane:#12312cee;--line:#ffffff24;--hot:#e4572e}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;overflow:hidden;background:#3c6a80;color:var(--ink);font:500 16px/1.4 "Alegreya Sans",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;padding:0}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;text-align:center;line-height:1.05;white-space:nowrap;padding:4px 6px 12px;text-shadow:0 1px 3px #06201ccc,0 0 12px #06201c99}
+.tag::after{content:"";position:absolute;left:50%;bottom:2px;width:8px;height:8px;margin-left:-4px;background:var(--hot);border:1.5px solid #fff;transform:rotate(45deg)}
+.tag b{display:block;font:700 23px/1 "Grenze Gotisch",serif}.tag i{font-style:normal;font-size:14px}
+.tag:not(.city) b{font:700 15px/1 "Alegreya Sans",sans-serif}.tag:not(.city)::after{width:6px;height:6px;margin-left:-3px;background:#fff}.tag:hover b{text-decoration:underline;text-decoration-color:var(--hot);text-underline-offset:3px}
+header{position:fixed;left:20px;top:14px;pointer-events:none;text-shadow:0 2px 14px #06201caa;display:flex;gap:14px;align-items:center}
+h1{margin:0;font:700 clamp(34px,5vw,52px)/1 "Grenze Gotisch",serif}header p{margin:2px 0 0}
+#compass{width:44px;height:44px;flex:none;border-radius:50%;background:var(--pane);display:grid;place-items:center}#needle{width:30px;height:30px}
+#side{position:fixed;right:0;top:0;bottom:0;width:min(340px,100%);background:var(--pane);display:none;flex-direction:column}
+.open #side{display:flex}#side header{position:static;text-shadow:none;pointer-events:auto;padding:14px 16px 8px;justify-content:space-between}#side strong{font:700 28px/1 "Grenze Gotisch",serif}
+#find{margin:0 16px 8px;height:44px;padding:0 12px;border:1px solid var(--line);background:#0b241f;border-radius:4px}
+#list{overflow-y:auto;padding:0 16px 20px;flex:1}h2{font:700 17px/1 "Alegreya Sans";margin:18px 0 6px;color:var(--mut)}ul{list-style:none;margin:0;padding:0}
+li{display:flex;border-top:1px solid var(--line);align-items:center}li[hidden]{display:none}.go{flex:1;text-align:left;padding:9px 8px 9px 0;min-height:44px}.go b{display:block;font-size:18px;line-height:1.15}.go span{font-size:14px;line-height:1.25;color:var(--mut);display:block}.go:hover b{color:#ffb59f}
+.st,.btn{height:44px;padding:0 13px;border-radius:4px;background:#ffffff1a;font-weight:700}.st:hover,.btn:hover{background:#ffffff30}
+#bar{position:fixed;left:20px;bottom:18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:calc(100% - 40px)}.open #bar{max-width:calc(100% - 380px)}
+.grp{display:flex;align-items:center;gap:10px;height:48px;padding:2px;border-radius:6px;background:var(--pane)}.grp .btn{background:none}.grp .btn:hover{background:#ffffff1f}.btn[aria-pressed=true]{background:var(--hot)!important;color:#fff}
+.grp label{display:flex;gap:9px;align-items:center;padding:0 12px;height:44px}input[type=range]{width:112px;accent-color:var(--hot);height:44px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}#clock{width:3em;font-variant-numeric:tabular-nums}
+#help{position:fixed;left:20px;bottom:78px;margin:0;text-shadow:0 1px 6px #06201c}.w{display:none!important}[data-mode=world] .w{display:flex!important}[data-mode=world] p.w,[data-mode=world] span.w{display:block!important}[data-mode=world] .m{display:none!important}
+#pads{display:none}.touch[data-mode=world] #pads{display:block}#stick{position:fixed;left:22px;bottom:150px;width:112px;height:112px;border-radius:50%;background:#12312c99;border:2px solid #ffffff55;touch-action:none;display:grid;place-items:center}#stick i{width:46px;height:46px;border-radius:50%;background:#ffffffcc}#vert{position:fixed;right:18px;bottom:150px;display:grid;gap:8px}#vert .btn{background:var(--pane);touch-action:none;user-select:none}.touch #help{display:none!important}
+#veil{position:fixed;inset:0;background:#0d2622;opacity:0;pointer-events:none;transition:opacity .24s;display:grid;place-items:center;font:700 clamp(36px,7vw,68px)/1 "Grenze Gotisch",serif}#veil.on{opacity:1}
+#loading{position:fixed;inset:0;background:var(--deep);display:grid;place-content:center;text-align:center;padding:20px}#loading b{font:700 clamp(48px,10vw,96px)/1 "Grenze Gotisch",serif}
+@media(max-width:760px){#side{top:auto;height:62%;width:100%}.open #bar,.open #help,.open #pads{display:none!important}#bar{left:10px;right:10px;bottom:10px;max-width:none;gap:6px}.open #bar{max-width:none}header{left:12px;top:10px}.tag b{font-size:19px}.tag i{display:none}input[type=range]{width:84px}.grp label{padding:0 8px;gap:6px}#sp,#help{display:none!important}}
+@media(prefers-reduced-motion:reduce){#veil{transition:none}}
+</style></head>
+<body data-mode="map">
+<canvas id="view" aria-label="3D view of the world"></canvas><div id="tags"></div>
+<header><div id="compass"><svg id="needle" viewBox="0 0 30 30" role="img" aria-label="Compass"><path d="M15 2l5 13H10z" fill="#e4572e"/><path d="M15 28l5-13H10z" fill="#f6f1e4"/></svg></div><div><h1 id="where">Orrendal</h1><p id="sub"></p></div></header>
+<p id="help"><span class="m">Click a city or any spot to go there. Drag to move, scroll to zoom, right-drag to turn.</span><span class="w">Drag to look. W A S D to move, Shift faster, Space up, C down, F walk or fly, M map.</span></p>
+<div id="bar"><div class="grp"><button class="btn" id="mapbtn" aria-pressed="true">Map</button><button class="btn" id="placesbtn" aria-expanded="false">Places</button></div>
+<div class="grp m"><button class="btn" id="tilt">Change tilt</button></div>
+<div class="grp w"><button class="btn" id="fly" aria-pressed="true">Fly</button><button class="btn" id="walk" aria-pressed="false">Walk</button></div>
+<div class="grp"><label for="time">Time <input id="time" type="range" min="0" max="24" step="0.1" value="16"><span id="clock">16:00</span></label></div>
+<div class="grp w" id="sp"><label for="speed">Speed <input id="speed" type="range" min="0.25" max="6" step="0.05" value="1"></label></div>
+<div class="grp"><label for="names"><input id="names" type="checkbox" checked>Names</label></div></div>
+<div id="pads"><div id="stick"><i></i></div><div id="vert"><button class="btn" id="up">Up</button><button class="btn" id="down">Down</button></div></div>
+<aside id="side" aria-label="Places"><header><strong>Go to a place</strong><button class="btn" id="close">Close</button></header><input id="find" type="search" placeholder="Search places" aria-label="Search places"><div id="list"><p id="none" hidden>No place by that name.</p></div></aside>
+<div id="veil" aria-live="polite"><span id="veilname"></span></div>
+<div id="loading"><b>Orrendal</b><span id="loadnote">Unrolling the map</span></div>
+<script>addEventListener('error',e=>{const n=document.getElementById('loadnote');if(n)n.textContent='The world could not load: '+(e.message||'a file is missing')});addEventListener('unhandledrejection',e=>{const n=document.getElementById('loadnote');if(n)n.textContent='The world could not load: '+(e.reason?.message||e.reason)})</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module" src="main.js"></script>
+</body></html>
