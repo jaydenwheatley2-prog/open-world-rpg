@@ -1,0 +1,22 @@
+// Every settlement: buildings all present and apart, streets clear of walls, belongings on the ground and outside walls, rooms furnished.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createWorld, decodeHeights } from '../world.js';
+import { buildSettlements } from '../cities.js';
+import { layTown, recOf } from '../town/plan.js';
+import { buildHouse, solids } from '../town/houses.js';
+import { PROPS, prop } from '../town/props.js';
+const data = JSON.parse(fs.readFileSync(new URL('../data/world.json', import.meta.url))), W = createWorld(decodeHeights(data.h), data), { settlements, floors } = buildSettlements(W);
+const COUNT = JSON.parse(fs.readFileSync(new URL('./buildings.json', import.meta.url)));
+const laid = settlements.filter(s => s.type !== 'bridge').map(s => { const o = layTown(W, { ...s, floors: floors.filter(f => Math.abs((f.x ?? f.ax) - s.x) < s.R * 1.6 && Math.abs((f.z ?? f.az) - s.z) < s.R * 1.6) }); s.recs.forEach((r, i) => { if (o.use[i]) Object.assign(r, o.use[i]); r.k = s.k; }); return [s, o]; });
+const bodies = s => s.recs.filter(r => !r.prop && !r.ledge && !r.deck && r.isle === undefined).flatMap(r => s.parts.slice(r.i0, r.i1).filter(p => p[0] === 'box' && p[5] > 2.2 && Math.min(p[4], p[6]) > 1.4 && p[2] < r.y + .4)), inside = (p, x, z, m = 0) => { const c = Math.cos(p[7]), q = Math.sin(p[7]), dx = x - p[1], dz = z - p[3]; return Math.abs(dx * c - dz * q) < p[4] / 2 - m && Math.abs(dx * q + dz * c) < p[6] / 2 - m; };
+const grid = L => { const g = new Map(); for (const p of L) { const R = Math.hypot(p[4], p[6]) / 2; for (let a = Math.floor((p[1] - R) / 12); a <= (p[1] + R) / 12; a++) for (let b = Math.floor((p[3] - R) / 12); b <= (p[3] + R) / 12; b++) { const k = a + ',' + b; (g.get(k) || g.set(k, []).get(k)).push(p); } } return (x, z) => g.get(Math.floor(x / 12) + ',' + Math.floor(z / 12)) || []; };
+const HANG = new Set(['sail', 'bunting', 'washline', 'wallLamp', 'bannerWall', 'torch', 'sails', 'ladder', 'flag']);
+test('no building has gone missing', () => { for (const [s] of laid) assert.equal(s.recs.filter(r => !r.prop).length, COUNT[s.id], s.name); });
+test('streets do not run through houses', () => { for (const [s, o] of laid) { const at = grid(bodies(s)); let n = 0, bad = 0; for (const l of o.lanes) for (const [x, z] of l.pts) { n++; if (at(x, z).some(p => inside(p, x, z, .5))) bad++; } assert.ok(bad <= n * .004, `${s.name}: ${bad} of ${n}`); } });
+test('nearly every front door has a way to the street', () => { for (const [s, o] of laid) assert.ok(o.log.unreached <= o.log.doors * .01, `${s.name}: ${o.log.unreached} of ${o.log.doors}`); });
+test('nothing stands inside a wall, and nothing floats', () => { const wrong = []; for (const [s, o] of laid) { const at = grid(bodies(s)), deck = ['stiltmere', 'aetherholm', 'sylvanreach', 'khar-dun'].includes(s.id); for (const name in o.props) { if (HANG.has(name)) continue; const A = o.props[name]; assert.ok(PROPS[name], name); let bad = 0; for (let i = 0; i < A.length; i += 7) { const [x, y, z] = A.slice(i, i + 3); assert.ok(A.slice(i, i + 7).every(Number.isFinite), name); if (at(x, z).some(p => inside(p, x, z, .15))) bad++; if (!deck && Math.abs(y + s.y - W.height(s.x + x, s.z + z)) > .4) wrong.push(`${s.name}: ${name} ${(y + s.y - W.height(s.x + x, s.z + z)).toFixed(2)} m off the ground`); } if (bad) wrong.push(`${s.name}: ${bad} ${name}`); } } assert.deepEqual(wrong, []); });
+test('every town has its trades, lamps and work', () => { for (const [s, o] of laid) { if (s.type === 'landmark') continue; const U = new Set(s.recs.map(r => r.use)); for (const u of ['tavern', 'smith', 'home']) assert.ok(U.has(u), `${s.name} has no ${u}`); assert.ok(o.lamps.length > 2, s.name); assert.ok(Object.keys(o.props).length > 10, s.name); } });
+test('every kind of prop is sound geometry', () => { for (const n in PROPS) { const g = prop(n); assert.ok(g.m > 0 && g.P.every(Number.isFinite), n); } });
+test('sample houses in every town are sound and furnished', () => { for (const [s] of laid) { const L = s.recs.filter(r => !r.prop && !r.keep); for (let i = 0; i < Math.min(3, L.length); i++) { const R = recOf(s, L[i * 53 % L.length]), g = buildHouse(R, true); assert.ok(g.ex.m > 1500 && g.ex.P.every(Number.isFinite), s.name); assert.ok(g.gl, s.name + ' has no windows'); assert.ok(g.meta.inside > 0, s.name + ' has a dark house'); const S = solids(R); assert.ok(S && S.rooms.length, s.name); } } });
