@@ -1,12 +1,11 @@
 // Turns the height function into meshes and plant positions. Runs in workers (worker.js), or on the page if they fail.
 import { REGIONS, GREEN, FROST, AMBER, EMBER, ELDER, AETHER, RED, SUN, MIRE, CORAL, LAKE, OASIS, VOLCANO, clamp, lerp, smooth, rng, noise, fbm, weights } from './world.js';
 export const Q = 48, TILE = 320, GRASS = 32;
-export const SPECIES = ['conifer', 'oak', 'palm', 'cactus', 'dead', 'giant', 'rock', 'crystal', 'bush'];
 const w = new Float32Array(10), E = Q + 3, hs = new Float32Array(E * E), c3 = [0, 0, 0];
 
 let VL = [];
 // Ground colour (sRGB) and what kind of ground it is
-function ground(x, z, h, sl, out, aux) {
+function ground(x, z, h, sl, out, aux, ext) {
   const n = clamp(.5 + fbm(x / 420, z / 420, 3) * 1.3, 0, 1); let r = 0, g = 0, b = 0, kr = 0, kg = 0, kb = 0;
   for (let i = 0; i < 10; i++) { const v = w[i]; if (v < .004) continue; const R = REGIONS[i]; r += v * lerp(R.a[0], R.b[0], n); g += v * lerp(R.a[1], R.b[1], n); b += v * lerp(R.a[2], R.b[2], n); kr += v * R.rock[0]; kg += v * R.rock[1]; kb += v * R.rock[2]; }
   const mix = (R, G, B, t) => { r = lerp(r, R, t); g = lerp(g, G, t); b = lerp(b, B, t); };
@@ -20,58 +19,79 @@ function ground(x, z, h, sl, out, aux) {
   const dl = Math.hypot(x - LAKE.x, z - LAKE.z); if (dl < 2300 && h < LAKE.level + 3) mix(150, 148, 130, .7);
   if (w[SUN] > .3) { const d = Math.hypot(x - OASIS.x, z - OASIS.z); mix(110, 142, 62, smooth(OASIS.r * 2, OASIS.r * 1.1, d)); }
   let town = 0; const PV = [[158, 146, 122], [206, 208, 212], [168, 150, 122], [70, 62, 60], [92, 84, 52], [0, 0, 0], [196, 134, 90], [226, 194, 138], [80, 80, 56], [204, 188, 150]];
-  for (let i = 0; i < 10; i++) { const R = REGIONS[i], dx = x - R.x, dz = z - R.z, Z = R.city.R; if (i === AETHER || i === MIRE || Math.abs(dx) > Z * 1.2 || Math.abs(dz) > Z * 1.2) continue; town = smooth(Z * 1.12, Z * .86, Math.hypot(dx, dz) + 60 * noise(x / 90, z / 90)); mix(...PV[i], town * (i === ELDER ? .4 : .5 + .4 * smooth(.25, -.1, noise(x / 38, z / 38)))); }
+  for (let i = 0; i < 10; i++) { const R = REGIONS[i], dx = x - R.x, dz = z - R.z, Z = R.city.R; if (i === AETHER || i === MIRE || Math.abs(dx) > Z * 1.2 || Math.abs(dz) > Z * 1.2) continue; town = smooth(Z * 1.06, Z * .8, Math.hypot(dx, dz) + 60 * noise(x / 90, z / 90)); mix(...PV[i], town * (i === ELDER ? .4 : .5 + .4 * smooth(.25, -.1, noise(x / 38, z / 38)))); }
   for (const v of VL) { const d = Math.hypot(x - v.x, z - v.z); if (d < 95) mix(...(v.k === AETHER ? PV[0] : PV[v.k]), .6 * smooth(90, 45, d + 26 * noise(x / 24, z / 24))); }
   out[0] = r; out[1] = g; out[2] = b; out[3] = w[RED] * 255;
   aux[0] = 255 * clamp(w[GREEN] * 1.3 - .25, 0, 1) * smooth(.22, .1, sl) * smooth(-.12, .02, noise(x / 1500 + 4, z / 1500)) * smooth(8, 16, h) * (1 - town);
   aux[1] = 255 * w[EMBER] * smooth(3, 8, h) * smooth(6500, 1200, Math.hypot(x - VOLCANO.x, z - VOLCANO.z)); aux[2] = 255 * w[SUN] * smooth(.5, .2, sl); aux[3] = 255 * snow;
+  // woodland floor, fallen leaves, paving, mud: the same noise that decides where trees stand
+  const cl = noise(x / 330 + 9, z / 330), big = noise(x / 1300, z / 1300 + 4), up = smooth(1050, 850, h); ext[0] = 255 * up * clamp(w[GREEN] * smooth(.08, .3, cl + big * .8) + w[FROST] * smooth(-.2, 0, cl) * .8 + w[AMBER] * smooth(-.25, 0, cl) + w[ELDER] + w[AETHER] * smooth(-.05, .12, cl) * .8 + w[MIRE] * .5 + w[CORAL] * smooth(-.3, -.05, cl) * .5, 0, 1); ext[1] = 255 * up * w[AMBER] * smooth(-.3, .02, cl);
+  let pv = town * (1 - .8 * w[ELDER]); for (const v of VL) { const d = Math.hypot(x - v.x, z - v.z); if (d < 80) pv = Math.max(pv, .6 * smooth(78, 40, d + 26 * noise(x / 24, z / 24))); } ext[2] = 255 * pv; ext[0] *= (1 - pv) * (1 - town * .7); ext[1] *= 1 - pv; ext[3] = 255 * clamp(w[MIRE] * 1.2, 0, 1);
 }
 export function chunk(W, x0, z0, size) { VL = W.villages;
-  const s = size / Q, V = (Q + 1) * (Q + 1), S = 4 * Q, pos = new Float32Array((V + S) * 3), nor = new Int8Array((V + S) * 4), col = new Uint8Array((V + S) * 4), aux = new Uint8Array((V + S) * 4);
+  const s = size / Q, V = (Q + 1) * (Q + 1), S = 4 * Q, pos = new Float32Array((V + S) * 3), nor = new Int8Array((V + S) * 4), col = new Uint8Array((V + S) * 4), aux = new Uint8Array((V + S) * 4), ext = new Uint8Array((V + S) * 4);
   for (let j = 0; j < E; j++) for (let i = 0; i < E; i++) hs[j * E + i] = W.height(x0 + (i - 1) * s, z0 + (j - 1) * s);
-  let lo = 1e9, hi = -1e9; const o = [0, 0, 0, 0], a = [0, 0, 0, 0];
+  let lo = 1e9, hi = -1e9; const o = [0, 0, 0, 0], a = [0, 0, 0, 0], e = [0, 0, 0, 0];
   for (let j = 0; j <= Q; j++) for (let i = 0; i <= Q; i++) {
     const v = j * (Q + 1) + i, q = (j + 1) * E + i + 1, h = hs[q], x = x0 + i * s, z = z0 + j * s; let nx = (hs[q - 1] - hs[q + 1]) / (2 * s), nz = (hs[q - E] - hs[q + E]) / (2 * s); const sl = Math.hypot(nx, nz), l = Math.sqrt(1 + sl * sl);
     pos[v * 3] = i * s; pos[v * 3 + 1] = h; pos[v * 3 + 2] = j * s; nor[v * 4] = nx / l * 127; nor[v * 4 + 1] = 127 / l; nor[v * 4 + 2] = nz / l * 127; if (h < lo) lo = h; if (h > hi) hi = h;
-    weights(x, z, w); ground(x, z, h, s > 60 ? W.slope(x, z) : sl, o, a); for (let k = 0; k < 4; k++) { col[v * 4 + k] = clamp(o[k], 0, 255); aux[v * 4 + k] = clamp(a[k], 0, 255); }
+    weights(x, z, w); ground(x, z, h, s > 60 ? W.slope(x, z) : sl, o, a, e); for (let k = 0; k < 4; k++) { col[v * 4 + k] = clamp(o[k], 0, 255); aux[v * 4 + k] = clamp(a[k], 0, 255); ext[v * 4 + k] = clamp(e[k], 0, 255); }
   }
-  const drop = s * 2.5 + 4; let k = V; const skirt = v => { for (let c = 0; c < 3; c++) pos[k * 3 + c] = pos[v * 3 + c]; pos[k * 3 + 1] -= drop; for (let c = 0; c < 4; c++) { nor[k * 4 + c] = nor[v * 4 + c]; col[k * 4 + c] = col[v * 4 + c]; aux[k * 4 + c] = aux[v * 4 + c]; } k++; };
-  ring().forEach(skirt); return { pos, nor, col, aux, lo: lo - drop, hi };
+  const drop = s * 2.5 + 4; let k = V; const skirt = v => { for (let c = 0; c < 3; c++) pos[k * 3 + c] = pos[v * 3 + c]; pos[k * 3 + 1] -= drop; for (let c = 0; c < 4; c++) { nor[k * 4 + c] = nor[v * 4 + c]; col[k * 4 + c] = col[v * 4 + c]; aux[k * 4 + c] = aux[v * 4 + c]; ext[k * 4 + c] = ext[v * 4 + c]; } k++; };
+  ring().forEach(skirt); return { pos, nor, col, aux, ext, lo: lo - drop, hi };
 }
 const ring = () => { const r = [], n = Q + 1; for (let i = 0; i < Q; i++) r.push(i); for (let i = 0; i < Q; i++) r.push(i * n + Q); for (let i = Q; i > 0; i--) r.push(Q * n + i); for (let i = Q; i > 0; i--) r.push(i * n); return r; };
 export function chunkIndex() { const a = [], n = Q + 1; for (let j = 0; j < Q; j++) for (let i = 0; i < Q; i++) { const v = j * n + i; (i + j) % 2 ? a.push(v, v + n, v + 1, v + 1, v + n, v + n + 1) : a.push(v, v + n, v + n + 1, v, v + n + 1, v + 1); } const r = ring(), V = n * n; r.forEach((v, i) => { const k = (i + 1) % r.length; a.push(v, r[k], V + i, r[k], V + k, V + i); }); return new Uint16Array(a); }
 
-const put = (L, sp, x, y, z, s, sy, a, r, g, b) => { const c = Math.cos(a) * s, n = Math.sin(a) * s; (L[sp] ||= { m: [], c: [] }).m.push(c, 0, -n, 0, 0, sy, 0, 0, n, 0, c, 0, x, y, z, 1); L[sp].c.push(r ** 1.9, g ** 1.9, b ** 1.9); }; // tints are written as seen on screen
+const put = (L, sp, x, y, z, s, sy, a, r, g, b) => { const c = Math.cos(a) * s, n = Math.sin(a) * s; (L[sp] ||= { m: [], c: [] }).m.push(c, 0, -n, 0, 0, sy, 0, 0, n, 0, c, 0, x, y, z, 1); L[sp].c.push(r, g, b); };
+const pack = L => { for (const k in L) L[k] = { m: new Float32Array(L[k].m), c: new Float32Array(L[k].c) }; return L; };
+// Which grown tree model stands for a species in each region, with a leaf tint (multiplies the leaf photo) and a size
+const MIX = { [GREEN]: [['oakA', .34], ['oakB', .56], ['ashA', .84], ['birch', 1]], [FROST]: [['pineA', .62], ['pineB', 1]], [AMBER]: [['aspenA', .5], ['aspenB', .75], ['oakA', 1]], [ELDER]: [['oakB', .45], ['ashA', .75], ['oakA', 1]], [AETHER]: [['birch', .5], ['ashA', .8], ['oakA', 1]], [MIRE]: [['ashB', .6], ['ashA', 1]], [CORAL]: [['ashB', 1]] };
+const GOLD = [[1, .62, .42], [.95, .42, .3], [.8, .8, .62], [1.05, .82, .5], [.85, .34, .26]];
 export function plants(W, tx, tz) {
   const x0 = tx * TILE, z0 = tz * TILE, r = rng(tx * 7919 + tz * 104729 + 5), L = {}, st = 8.4; let lo = 1e9, hi = -1e9;
   if (W.macro(x0 + 160, z0 + 160) < -40) return { L: {}, lo: 0, hi: 0 };
   for (let j = 0; j < 38; j++) for (let i = 0; i < 38; i++) {
     const x = x0 + (i + r()) * st, z = z0 + (j + r()) * st, a = r(), b = r(), c = r(), rot = r() * 6.28; if (a > .62) continue;
     weights(x, z, w); let sq = 0, k = 0; for (let i = 0; i < 10; i++) sq += w[i] * w[i]; let p = b * sq; while (k < 9 && (p -= w[k] * w[k]) > 0) k++;
-    const cl = noise(x / 330 + 9, z / 330), big = noise(x / 1300, z / 1300 + 4); let sp = null, d = 0, s = .75 + c * .6, t = [1, 1, 1]; const q = (c * 997) % 1, v = .8 + q * .4;
-    if (k === GREEN) { d = cl + big * .8 > .22 ? .5 : .018; sp = q < .8 ? 'oak' : 'bush'; t = [.36 * v, .52 * v, .2]; }
-    else if (k === FROST) { d = cl > -.1 ? .42 : .06; sp = q < .94 ? 'conifer' : 'rock'; t = q < .94 ? [.5 * v, .64 * v, .62 * v] : [.6, .63, .7]; }
-    else if (k === AMBER) { d = cl > -.12 ? .4 : .07; sp = q < .8 ? 'oak' : q < .93 ? 'conifer' : 'rock'; t = sp === 'oak' ? [[.86, .26, .12], [.92, .48, .14], [.9, .66, .2], [.95, .62, .66]][q * 5 | 0] || [.8, .2, .14] : sp === 'conifer' ? [.24, .36, .2] : [.55, .52, .48]; }
-    else if (k === EMBER) { d = .06; sp = q < .35 ? 'dead' : 'rock'; t = q < .35 ? [.16, .13, .12] : [.2, .18, .19]; s *= 1.1; }
-    else if (k === ELDER) { d = .5; sp = q < .035 ? 'giant' : q < .5 ? 'oak' : q < .9 ? 'conifer' : 'bush'; t = [.3 * v, .54 * v, .22]; s *= 1.25; }
-    else if (k === AETHER) { d = cl > .05 ? .26 : .03; sp = q < .82 ? 'oak' : q < .92 ? 'crystal' : 'rock'; t = sp === 'oak' ? [.5 * v, .74 * v, .66 * v] : sp === 'crystal' ? [.62, .6, 1] : [.62, .6, .68]; }
-    else if (k === RED) { d = .045; sp = q < .3 ? 'cactus' : q < .5 ? 'dead' : 'rock'; t = sp === 'cactus' ? [.36, .5, .24] : sp === 'dead' ? [.42, .3, .2] : [.68, .36, .2]; }
-    else if (k === SUN) { d = .012; sp = q < .45 ? 'cactus' : q < .6 ? 'palm' : 'rock'; t = sp === 'rock' ? [.78, .6, .38] : [.4, .54, .25]; const o = Math.hypot(x - OASIS.x, z - OASIS.z); if (W.river(x, z) < 75 || (o < OASIS.r * 1.7 && o > OASIS.r * 1.12)) { d = .55; sp = 'palm'; t = [.38, .58, .2]; } }
-    else if (k === MIRE) { d = cl > -.05 ? .3 : .1; sp = q < .4 ? 'dead' : q < .62 ? 'oak' : 'bush'; t = sp === 'dead' ? [.32, .28, .2] : [.36 * v, .42 * v, .18]; }
-    else { d = cl > -.2 ? .36 : .08; sp = q < .75 ? 'palm' : q < .93 ? 'bush' : 'rock'; t = sp === 'rock' ? [.66, .63, .55] : [.36 * v, .62 * v, .2]; }
+    const cl = noise(x / 330 + 9, z / 330), big = noise(x / 1300, z / 1300 + 4); let sp = null, d = 0; const q = (c * 997) % 1;
+    if (k === GREEN) { d = cl + big * .8 > .22 ? .5 : .018; sp = q < .8 ? 'oak' : 'bush'; }
+    else if (k === FROST) { d = cl > -.1 ? .42 : .06; sp = q < .94 ? 'conifer' : 'rock'; }
+    else if (k === AMBER) { d = cl > -.12 ? .4 : .07; sp = q < .8 ? 'oak' : q < .93 ? 'conifer' : 'rock'; }
+    else if (k === EMBER) { d = .06; sp = q < .35 ? 'dead' : 'rock'; }
+    else if (k === ELDER) { d = .5; sp = q < .035 ? 'giant' : q < .5 ? 'oak' : q < .9 ? 'conifer' : 'bush'; }
+    else if (k === AETHER) { d = cl > .05 ? .26 : .03; sp = q < .82 ? 'oak' : q < .92 ? 'crystal' : 'rock'; }
+    else if (k === RED) { d = .045; sp = q < .3 ? 'cactus' : q < .5 ? 'dead' : 'rock'; }
+    else if (k === SUN) { d = .012; sp = q < .45 ? 'cactus' : q < .6 ? 'palm' : 'rock'; const o = Math.hypot(x - OASIS.x, z - OASIS.z); if (W.river(x, z) < 75 || (o < OASIS.r * 1.7 && o > OASIS.r * 1.12)) { d = .55; sp = 'palm'; } }
+    else if (k === MIRE) { d = cl > -.05 ? .3 : .1; sp = q < .4 ? 'dead' : q < .62 ? 'oak' : 'bush'; }
+    else { d = cl > -.2 ? .36 : .08; sp = q < .75 ? 'palm' : q < .93 ? 'bush' : 'rock'; }
     if (a > d) continue; const m = W.macro(x, z); if (m < .8 || (Math.hypot(x - LAKE.x, z - LAKE.z) < 2350 && m < LAKE.level + 2) || W.road(x, z) < 11 || W.river(x, z) < 36 && k !== MIRE || W.wild(x, z) < .35) continue;
     const sl = W.slope(x, z); if (sl > (sp === 'rock' || sp === 'crystal' ? 1.1 : .72) || (m > 1050 && sp !== 'rock') || (sp === 'giant' && sl > .4)) continue;
-    const y = W.macro(x, z) + W.detail(x, z, w) - .25; if (y < .5 && k !== MIRE) continue; if (y < lo) lo = y; if (y > hi) hi = y;
-    if (sp === 'rock') s = .5 + c * c * 3; if (sp === 'giant') s = .8 + c * .5;
-    put(L, sp, x - x0, y, z - z0, s, s * (.85 + q * .35), rot, ...t);
+    let y = m + W.detail(x, z, w) - .12; if (y < .5 && k !== MIRE) continue; if (y < lo) lo = y; if (y > hi) hi = y;
+    const h1 = (c * 7919) % 1, v = .78 + ((c * 3571) % 1) * .4; let s = .72 + c * .5, t = [v, v, v], name = sp;
+    if (sp === 'oak') { const u = MIX[k] || MIX[GREEN]; name = u.find(e => h1 <= e[1])[0]; t = k === AMBER ? GOLD[(h1 * 41 | 0) % 5].map(e => e * v) : k === ELDER ? [.62 * v, .74 * v, .7 * v] : k === AETHER ? [.86 * v, 1.0 * v, 1.25 * v] : k === MIRE ? [.68 * v, .66 * v, .5 * v] : [.82 * v, .84 * v, .74 * v]; if (k === ELDER) s *= 1.3; if (k === AMBER && name === 'oakA') t = [2.0 * v, .72 * v, .4 * v]; }
+    else if (sp === 'conifer') { name = h1 < .6 ? 'pineA' : 'pineB'; t = k === FROST ? [.6 * v, .74 * v, .9 * v] : [.66 * v, .74 * v, .7 * v]; if (k === ELDER) s *= 1.25; if (k === FROST) s *= lerp(1, .62, smooth(500, 1050, m)); }
+    else if (sp === 'giant') { s = .85 + c * .4; t = [.6 * v, .7 * v, .62 * v]; y -= .8; } else if (sp === 'bush') { s = .7 + c * 1.1; t = k === MIRE ? [.7 * v, .66 * v, .5 * v] : [.8 * v, .82 * v, .72 * v]; }
+    else if (sp === 'rock') { name = 'rock' + 'ABC'[h1 * 3 | 0]; s = .45 + c * c * 3.2; y -= s * .22; t = k === EMBER ? [.34, .31, .31] : k === RED ? [1.1, .62, .42] : k === SUN ? [1.2, .92, .66] : [.95 * v, .95 * v, .93 * v]; } else if (sp === 'crystal') t = [.62, .62, 1]; else if (sp === 'dead') t = k === EMBER ? [.22, .2, .2] : [.8, .74, .66]; else if (sp === 'cactus') t = [.75 * v, .85 * v, .7 * v]; else if (sp === 'palm') t = [.85 * v, .85 * v, .7 * v];
+    put(L, name, x - x0, y, z - z0, s, s * (.88 + q * .28), rot, ...t);
   }
-  for (const k in L) L[k] = { m: new Float32Array(L[k].m), c: new Float32Array(L[k].c) }; return { L, lo, hi };
+  return { L: pack(L), lo, hi };
 }
-const GR = [[.36, .52, .18, 1], [.62, .66, .56, .12], [.66, .52, .2, .8], [0, 0, 0, 0], [.2, .4, .15, .8], [.42, .66, .46, .9], [.7, .5, .26, .1], [.74, .66, .34, .05], [.4, .46, .2, .9], [.4, .64, .22, .8]];
+// Small things underfoot: grass, flowers, ferns, mushrooms, fallen wood, reeds, pebbles
+const TURF = [1, .3, .75, 0, .5, .95, .07, .05, .95, .85];
 export function grass(W, tx, tz) {
-  const x0 = tx * GRASS, z0 = tz * GRASS, r = rng(tx * 3571 + tz * 88493 + 3), L = {}, st = 1.7; let lo = 1e9, hi = -1e9; if (W.macro(x0 + 16, z0 + 16) < -3) return { L, lo: 0, hi: 0 };
-  for (let j = 0; j < 19; j++) for (let i = 0; i < 19; i++) { const x = x0 + (i + r()) * st, z = z0 + (j + r()) * st, a = r(), b = r(), c = r(), rot = r() * 6.28; weights(x, z, w); let p = b, k = 0; while (k < 9 && (p -= w[k]) > 0) k++; const g = GR[k]; if (a > g[3] || W.road(x, z) < 6.5 || W.river(x, z) < 26 || W.wild(x, z) < .12 || W.slope(x, z) > .7) continue;
-    const y = W.macro(x, z) + W.detail(x, z, w); if (y < 1.5 || (Math.hypot(x - LAKE.x, z - LAKE.z) < 2350 && y < LAKE.level + 1)) continue; if (y < lo) lo = y; if (y > hi) hi = y; const s = .6 + c * .8, f = c > .93 && k !== FROST && k !== SUN, v = .8 + b * .4; f ? put(L, 'grass', x - x0, y - .05, z - z0, s * .8, s, rot, ...[[.95, .9, .7], [.9, .4, .4], [.6, .5, .95], [.98, .8, .2]][b * 4 | 0]) : put(L, 'grass', x - x0, y - .05, z - z0, s, s, rot, g[0] * v * 1.2, g[1] * v * 1.2, g[2] * v * 1.2); }
-  for (const k in L) L[k] = { m: new Float32Array(L[k].m), c: new Float32Array(L[k].c) }; return { L, lo, hi };
+  const x0 = tx * GRASS, z0 = tz * GRASS, r = rng(tx * 3571 + tz * 88493 + 3), L = {}, st = .8, n = 40, S = [], g3 = [0, 0, 0, 0], ax = [0, 0, 0, 0], ex = [0, 0, 0, 0]; let lo = 1e9, hi = -1e9; if (W.macro(x0 + 16, z0 + 16) < -3) return { L, lo: 0, hi: 0 }; VL = W.villages;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) S.push(j * n + i); for (let i = S.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [S[i], S[j]] = [S[j], S[i]]; } // shuffled, so drawing fewer thins evenly
+  for (const e of S) { const x = x0 + (e % n + r()) * st, z = z0 + ((e / n | 0) + r()) * st, a = r(), b = r(), c = r(), d = r(), rot = r() * 6.28; { const inL = Math.hypot(x - LAKE.x, z - LAKE.z) < 2350, lv = inL ? LAKE.level : 0, my = W.macro(x, z); if (my < lv - .1 && my > lv - 2.2 && a < .22 && noise(x / 24 + 3, z / 24) > .08) { weights(x, z, w); if (inL || w[MIRE] > .5) { const Y = lv + .02; if (d < .3 && my > lv - 1) put(L, 'reed', x - x0, my, z - z0, .9, 1.1 + c * .5, rot, .12, .16, .05); else put(L, 'lily', x - x0, Y, z - z0, .8 + c * .9, 1, rot, 1, 1, 1); if (my < lo) lo = my; if (Y > hi) hi = Y; continue; } } } if (Math.hypot(x - LAKE.x, z - LAKE.z) < 2350 && W.macro(x, z) < LAKE.level + .6) continue; const road = W.road(x, z), riv = W.river(x, z), sl = W.slope(x, z); if (road < 4.6 || riv < 15 || sl > .95) continue;
+    weights(x, z, w); let p = b, k = 0; while (k < 9 && (p -= w[k]) > 0) k++; const y = W.macro(x, z) + W.detail(x, z, w); if (y < .9 && k !== MIRE || y < .15) continue; { const hx = W.height(x + .8, z, w) - y, hz = W.height(x, z + .8, w) - y; if (hx * hx + hz * hz > .36) continue; } ground(x, z, y, sl, g3, ax, ex); const snow = ax[3] / 255, wood = ex[0] / 255, pave = ex[2] / 255, patch = noise(x / 13, z / 13), rough = noise(x / 47 + 3, z / 47);
+    const add = (sp, s, sy, t, dy = 0) => { put(L, sp, x - x0, y + dy, z - z0, s, sy, rot, ...t); if (y < lo) lo = y; if (y > hi) hi = y; }, gt = [g3[0] / 255, g3[1] / 255, g3[2] / 255].map(q => q ** 2.2), bank = smooth(34, 24, riv);
+    if (bank > 0 && k !== SUN && k !== RED && k !== EMBER && d < .3 * bank) { a < .6 ? add('reed', .8 + c * .5, .8 + c * .6, [gt[0] * .9 + .03, gt[1] * .9 + .03, gt[2] * .8]) : add('pebble', .25 + c * .5, .2 + c * .3, [.8, .78, .74], -.04); continue; }
+    if (d > .985 && k !== SUN && pave < .3) { add('pebble', .15 + c * c * .6, .12 + c * c * .4, k === RED ? [1.1, .62, .42] : k === EMBER ? [.35, .32, .32] : [.85, .84, .8], -.03); continue; }
+    if (wood > .45 && snow < .5) { if (d < .012) { add('stick', .7 + c * .8, .8 + c * .5, [.8, .75, .7]); continue; } if (d < .0145) { add('log', .8 + c * .6, .8 + c * .6, [.85, .85, .8], .05); continue; } if (d < .016) { add('stump', .7 + c * .6, .8 + c * .5, [.85, .82, .78], -.05); continue; } if (d < .021 && patch > -.1) { add('mush', .7 + c * .9, .7 + c * .9, a < .5 ? [.62, .4, .24] : [.75, .66, .52]); continue; } if (d < .021 + .16 * smooth(-.15, .25, patch) * (k === AMBER ? .5 : 1)) { add('fern', .55 + c * .6, .5 + c * .5, k === AMBER ? [1.3, .9, .45] : [.82, .86, .75]); continue; } }
+    if (a > TURF[k] * (1 - snow) * (1 - pave * .93) * lerp(1, .5, wood) * smooth(.95, .45, sl) * (.55 + .75 * smooth(-.35, .15, patch)) * smooth(4.4, 8, road)) continue;
+    const tall = clamp(.75 + rough * .9 + patch * .35, .35, 1.6) * (k === FROST ? .7 : 1) * lerp(1, .8, wood), v = .82 + b * .36, dry = clamp(.5 + noise(x / 7, z / 7) * .8, 0, 1) * .5;
+    if (c > lerp(.97, .8, smooth(-.02, .3, noise(x / 26 + 7, z / 26))) && k !== SUN && k !== RED && k !== EMBER && wood < .6 && noise(x / 26 + 7, z / 26) > -.02) { const f = noise(x / 34, z / 34 + 5); add(f > .12 ? 'daisy' : f > -.12 ? 'butter' : 'bell', 1.05 + a * .6, .8 + tall * .5, [1, 1, 1]); continue; }
+    add('grass', .8 + c * .5, tall * (.75 + c * .5), [lerp(gt[0], gt[1] * .95, dry) * v, gt[1] * v, gt[2] * v], -.03); }
+  return { L: pack(L), lo, hi };
 }
-export function run(W, m) { const r = m.t === 'chunk' ? chunk(W, m.x, m.z, m.s) : m.t === 'plants' ? plants(W, m.x, m.z) : grass(W, m.x, m.z); r.id = m.id; const T = m.t === 'chunk' ? [r.pos.buffer, r.nor.buffer, r.col.buffer, r.aux.buffer] : Object.values(r.L).flatMap(l => [l.m.buffer, l.c.buffer]); return [r, T]; }
+export function run(W, m) { const r = m.t === 'chunk' ? chunk(W, m.x, m.z, m.s) : m.t === 'plants' ? plants(W, m.x, m.z) : grass(W, m.x, m.z); r.id = m.id; const T = m.t === 'chunk' ? [r.pos.buffer, r.nor.buffer, r.col.buffer, r.aux.buffer, r.ext.buffer] : Object.values(r.L).flatMap(l => [l.m.buffer, l.c.buffer]); return [r, T]; }
