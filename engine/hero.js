@@ -12,7 +12,7 @@ async function strip(f, aniso) { const im = await bitmap(f), n = im.width, k = i
 
 // ---------- looks: change these freely ----------
 /** Hair colours: [lit, shaded, shine], and if wanted a colour for the ends of long hair */
-export const HAIRS = { brown: ['#8a5a3c', '#54301f', '#e2b088'], black: ['#302c2c', '#171416', '#77706e'], silver: ['#d5dae6', '#969dbb', '#ffffff'], honey: ['#ffb876', '#cf834c', '#fff6e4', '#ee8292'], peach: ['#f2b488', '#c97f5e', '#fff1e2'], blonde: ['#f0cd7c', '#bd8743', '#fff3c4'], red: ['#c2482f', '#76221f', '#ffa277'], blue: ['#4c7fc4', '#2a4684', '#b5dcff'] };
+export const HAIRS = { brown: ['#8a5a3c', '#54301f', '#e2b088'], black: ['#302d2c', '#1b1819', '#77706e'], silver: ['#d5dae6', '#969dbb', '#ffffff'], honey: ['#ffb876', '#cf834c', '#fff6e4', '#ee8292'], peach: ['#f2b488', '#c97f5e', '#fff1e2'], blonde: ['#f0cd7c', '#bd8743', '#fff3c4'], red: ['#c2482f', '#76221f', '#ffa277'], blue: ['#4c7fc4', '#2a4684', '#b5dcff'] };
 /** First style named is the one worn at the start. eyes: [top, bottom] of the iris */
 export const LOOKS = {
   boy: { styles: { cropped: 'Cropped', tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted' }, hair: 'black', skin: '#fbc9a2', eyes: ['#2f2d2c', '#75706b'], ex: 36, ew: 21.5, lid: [5.5, 9.8, .8, 7.4], lash: 3.5, girl: 0, iris: [6.7, 7.4], browY: 29, browW: 3.7, slant: -1, noseY: -38, mouthY: -68, mouthW: 17 },
@@ -91,7 +91,7 @@ if(vF.z>.012){
  float ll=on_(abs(p.y+${n1((K.girl ? 5 : 6.5) - K.mouthY)}+o*12.)-.42)*on_(abs(p.x)-3.2*(1.-.5*o));c=mix(c,vec3(.66,.28,.23),ll*(1.-smoothstep(.2,.5,o)));
  eye_(c,p,1.,uLidL,uBrows.xy);eye_(c,p,-1.,uLidR,uBrows.zw);}
  // roots: the scalp takes the colour of the hair
- float line_=66.-18.*smoothstep(32.,60.,ax)-58.*smoothstep(.052,.026,vF.z)-46.*smoothstep(-.004,-.034,vF.z);float rt=on_(line_-p.y)*step(.5,vA.y+vA.z*0.);if(vA.z>.5)c=mix(c,mix(uHairA,uHairB,${n1(K.girl ? .3 : 1)}),rt);
+ float line_=${n1(K.girl ? 66 : 86)}-${n1(K.girl ? 18 : 30)}*smoothstep(${K.girl ? '32.' : '18.'},60.,ax)-58.*smoothstep(.052,.026,vF.z)-${n1(K.girl ? 46 : 48)}*smoothstep(-.004,-.034,vF.z);float rt=on_(line_-p.y)*step(.5,vA.y+vA.z*0.);if(vA.z>.5)c=mix(c,mix(uHairA,uHairB,${n1(K.girl ? .3 : .5)}),rt);
  diffuseColor.rgb=c;}dark_+=vA.w*2.;`, out: 'outgoingLight+=shine_*(uAmb*.35+uSunC*.05*lit_);' };
   const face = cel({}, { ...FV, key: 'aface' }, faceF, .35);
   // As in the drawings, brows and lashes also show through hair that hangs in front of them: they are drawn once more, 5 cm nearer in depth only, and fade as the head turns away
@@ -118,10 +118,10 @@ dark_+=.55*(1.-smoothstep(.42,.62,vA.z));c*=mix(1.,.62,uWet*step(float(k),2.5));
 float wave_(float u){return .5+.5*sin(u*2.3+sin(u*5.1)*1.3);}`, color: `{float a=vA.z,t=vA.x,s=0.;vec3 h=(vR-vec3(${K.head.map(n1).join()}))/${n1(K.size)};
 // u runs round the head along the parting, so lines of equal u follow the way the hair is combed
 vec2 g=uPart.xy-uPart.zw,o=h.xz-uPart.zw;float k=clamp(dot(o,g)/dot(g,g),0.,1.);vec2 e=o-g*k;float r=length(e),ang=atan(abs(e.x)+1e-5,e.y),u=(ang*1.5-k*2.6)*(e.x<0.?-1.:1.),top=smoothstep(.03,.06,h.y);
-if(t<.0){for(int i=0;i<2;i++){float f=u*(i==0?3.1:4.7)+float(i)*.37,id=floor(f),x=abs(fract(f)-.5),w=fwidth(f)+1e-4,r0=.010+.05*h1_(id+float(i)*40.),r1=r0+.03+.05*h1_(id+9.);s=max(s,(1.-smoothstep(w*.35,w*1.1,x))*smoothstep(r0,r0+.012,r)*(1.-smoothstep(r1-.012,r1,r))*step(.35,h1_(id+77.))*clamp(1.2-w*3.,0.,1.));}
+if(t<.0){for(int i=0;i<2;i++){float f=u*(i==0?3.1:4.7)+float(i)*.37,id=floor(f),x=abs(fract(f)-.5),w=fwidth(f)+1e-4,r0=.010+.05*h1_(id+float(i)*40.),r1=r0+.03+.05*h1_(id+9.);s=max(s,(1.-smoothstep(w*.35,w*1.1,x))*smoothstep(r0,r0+.012,r)*(1.-smoothstep(r1-.012,r1,r))*step(.35,h1_(id+77.))*clamp(1.2-w*3.,0.,1.)*max(step(0.,e.y),smoothstep(.003,.008,abs(e.x))));}
  s=max(s,(1.-smoothstep(.0006,.0014,abs(o.x-g.x*k+0.)))*step(.001,k)*step(k,.999)*step(0.,e.x*e.x+1.)*(uPart.x==0.&&${K.girl}==0?.6:1.));}
 else{float w=fwidth(a)+1e-4,c=-.1+vA.y*.8;s=(1.-smoothstep(.0,.030*(1.-t)+w,abs(a-c)))*smoothstep(.30,.50,t)*(1.-smoothstep(.72,.93,t))*clamp(1.3-w*5.,0.,1.);}
-float y=h.y,glow_=0.;` + (K.girl ? `glow_=exp(-pow((h.y-.096+.010*abs(h.x)/.09)/.017,2.))*.42;float m=wave_(u*1.1),yc=.098-.010*abs(h.x)/.09-.006*m,wd=.0058*smoothstep(.10,.60,m)*(.5+.5*wave_(u*2.7+2.));ring_=(1.-smoothstep(wd*.75,wd,abs(y-yc)))*step(.0002,wd);` : `float f1=u*13.,f2=u*29.,st=mix(h1_(floor(f1)),h1_(floor(f1)+1.),smoothstep(.2,.8,fract(f1)))*.6+mix(h1_(floor(f2)+50.),h1_(floor(f2)+51.),smoothstep(.2,.8,fract(f2)))*.4,yc=.084+.012*st;glow_=exp(-pow((y-yc)/(.008+.014*st),2.))*smoothstep(.30,.75,st)*.50*wave_(u*1.3+.6);`) + `
+float y=h.y,glow_=0.;` + (K.girl ? `glow_=exp(-pow((h.y-.096+.010*abs(h.x)/.09)/.017,2.))*.42;float m=wave_(u*1.1),yc=.098-.010*abs(h.x)/.09-.006*m,wd=.0058*smoothstep(.10,.60,m)*(.5+.5*wave_(u*2.7+2.));ring_=(1.-smoothstep(wd*.75,wd,abs(y-yc)))*step(.0002,wd);` : `glow_=exp(-pow((y-.098+.10*abs(h.x+.012))/.012,2.))*.17;`) + `
 vec3 A_=uHairA;if(vA.w>.09)A_=mix(A_,uHairD,smoothstep(-.215,-.300,h.y+.012*sin(vA.y*9.)));vec3 c=mix(A_,uHairB*A_/max(uHairA,vec3(.02)),s*.75);c=mix(c,uHairC,max(ring_*.62,glow_)*(1.-s));dark_+=(gl_FrontFacing?0.:3.)+.10*vA.y;diffuseColor.rgb=c*mix(1.,.7,uWet);}`,
     out: '' }, .35);
   // shaded hair changes hue rather than just going darker

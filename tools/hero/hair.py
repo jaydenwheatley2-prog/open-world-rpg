@@ -2,7 +2,7 @@
 A place on the head is (compass heading in degrees, height): 0 faces forwards, + is the hero's left. Units and origin are those of head.py."""
 import numpy as np
 from base import *
-from head import world, O, SIZE, META
+from head import world, O, SIZE, META, skull, neck_ring
 NECK_Y = JOINT('neck01')[1]
 D = np.pi / 180
 MID, RAD = np.array([0, .020, -.006]), np.array([.0790, .0960, .0930])          # the ball of the skull
@@ -17,8 +17,8 @@ def full(q):
 
 
 class Style:
-    """vol: height of the hair over the skull; front: how much of that is left over the forehead; nape: how far the hair draws in towards the neck below the back of the skull; part: the parting, from front to crown, as (x, z)."""
-    def __init__(s, cloth, seed, vol, front, part, nape=0.): s.nape = nape; s.L = []; s.caps = []; s.r = np.random.default_rng(seed); s.cloth = cloth; s.vol = vol; s.front = front; s.part = part
+    """vol: height of the hair over the skull; front: how much of that is left over the forehead; part: the parting, from front to crown, as (x, z)."""
+    def __init__(s, cloth, seed, vol, front, part): s.L = []; s.caps = []; s.r = np.random.default_rng(seed); s.cloth = cloth; s.vol = vol; s.front = front; s.part = part
 
     def height(s, p):
         q = p - MID; c = q[..., 2] / np.maximum(np.hypot(q[..., 0], q[..., 2]), 1e-6); return s.vol * (1 - (1 - s.front) * step(c, .15, .85) * step(-p[..., 1], -.115, -.045))
@@ -26,7 +26,6 @@ class Style:
     def onto(s, p, lift):
         """Move points onto the surface of the hair; below the widest part it hangs straight. Also returns which way is outwards."""
         r = RAD + (s.height(p) + lift)[..., None]; q = p - MID; u = q.copy(); u[..., 1] = np.maximum(u[..., 1], 0); k = np.maximum(np.linalg.norm(u / r, axis=-1, keepdims=True), 1e-6); u2 = u / k; u2[..., 1] = np.where(q[..., 1] > 0, u2[..., 1], q[..., 1])
-        if s.nape: b = step(-q[..., 2], -.03, .05); u2[..., [0, 2]] *= (1 - s.nape * step(-q[..., 1], .0, .095) * (.35 + .65 * b))[..., None]
         n = np.where(q[..., 1:2] > 0, u2, u2 * [1, 0, 1]) / r ** 2; return u2 + MID, n / np.linalg.norm(n, axis=-1, keepdims=True)
 
     def spot(s, a, y):
@@ -79,7 +78,7 @@ class Style:
         for V in s.caps:
             q = V.reshape(-1, 3); f = web(*V.shape[:2]); nn = normals(q, f)
             if (nn * (q - MID)).sum() < 0: f = f[:, ::-1]; nn = -nn
-            nn[:72] = [0, 1, 0]; add(q, f, nn, np.tile([-1., 0, 0, 0], (len(q), 1)), np.full(len(q), .35))
+            nn[:V.shape[1]] = [0, 1, 0]; add(q, f, nn, np.tile([-1., 0, 0, 0], (len(q), 1)), np.full(len(q), .35))
         for X, N, w, thick, sway, tint, fat, fine in s.L:
             S = len(X); t = np.linspace(0, 1, S)
             T = np.gradient(X, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); B = np.cross(T, N); B /= np.maximum(np.linalg.norm(B, axis=1, keepdims=True), 1e-9); U = np.cross(B, T)
@@ -89,6 +88,39 @@ class Style:
             if (nn * (q - np.repeat(X, K, 0))).sum() < 0: f = f[:, ::-1]; nn = -nn
             add(q, f, nn, np.stack([np.repeat(t, K), np.full(S * K, tint), np.tile(c, S), np.full(S * K, sway)], 1), np.repeat(.10 + .34 * step(t, .15, .7), K))
         return dict(P=np.concatenate(P_), W=np.concatenate(W_), I=np.concatenate(I_), N=np.concatenate(N_), S=np.concatenate(S_), A=np.concatenate(A_))
+
+
+class Close(Style):
+    """Short hair that grows from the skull itself: hardly any thickness at the hairline, more towards the top.
+    deep: thickness at the front, sides and back; loose: how far hair that has left the hairline hangs from the skin."""
+    C = np.array([0, .028, -.012]); EDGE = ([0, 25, 45, 58, 68, 98, 112, 135, 180], [.083, .079, .063, .037, -.004, -.004, -.024, -.040, -.042])
+
+    def __init__(s, seed, part, deep=(.0125, .0085, .0125), loose=.0012):
+        from scipy.spatial import cKDTree
+        Style.__init__(s, None, seed, .0135, .8, part); s.deep = deep; s.loose = loose; Y, A = np.meshgrid(np.linspace(-.085, .11499, 420), np.linspace(-np.pi, np.pi, 720, endpoint=False), indexing='ij')
+        def ball(p): d = p - s.C; r = np.linalg.norm(d, axis=1); return cKDTree(d / r[:, None]), r
+        s.head = ball(skull(Y, A, False).reshape(-1, 3)); lo = O[1] - .13; s.neck = ball((np.array([neck_ring(y, A[0]) for y in np.linspace(lo, O[1] - .015, 90)]).reshape(-1, 3) - O) / SIZE)
+
+    def bone(s, d):
+        """Distance from the middle of the head to the skin, looking along d."""
+        def look(m): g, k = m[0].query(d, 8); w = 1 / (g + .004) ** 2; return (m[1][k] * w).sum(-1) / w.sum(-1), g[..., 0]
+        r, _ = look(s.head); n, g = look(s.neck); return np.where(g < .02, np.maximum(r, n), r)
+
+    def onto(s, p, lift):
+        d = p - s.C; d = d / np.linalg.norm(d, axis=-1, keepdims=True); r = s.bone(d); q = s.C + d * r[..., None]; a = np.abs(np.arctan2(q[..., 0], q[..., 2])) / D
+        k = step(q[..., 1] - np.interp(a, *s.EDGE), -.002, .060); full_ = np.interp(a, [0, 45, 90, 135, 180], [s.deep[0], s.deep[0], s.deep[1], s.deep[2], s.deep[2]]); full_ = full_ + (max(s.deep) + .0065 - full_) * step(q[..., 1], .062, .112)
+        return s.C + d * (r + s.loose + k * full_ + lift)[..., None], d
+
+    def spot(s, a, y):
+        p = skull(np.full(1440, min(y, .1148)), np.linspace(-np.pi, np.pi, 1440, endpoint=False), False); h = np.arctan2(p[:, 0], p[:, 2]); return p[np.argmin(np.abs((h - a * D + np.pi) % (2 * np.pi) - np.pi))]
+
+    def cap(s, twist=.55, ridges=17):
+        """One closed surface from the crown to the hairline, faintly furrowed the way the hair lies."""
+        n, R_ = 144, 34; a = np.arange(n) * 360. / n; h = (a + 180) % 360 - 180; rim = np.array([s.spot(x, np.interp(abs(x), *s.EDGE)) for x in h]) - s.C; rim /= np.linalg.norm(rim, axis=1, keepdims=True); up = np.array([0, 1., -.12]); up /= np.linalg.norm(up); V = []
+        for i in range(R_ + 1):
+            f = i / R_; w = np.arccos(np.clip(rim @ up, -1, 1)); d = (np.sin((1 - f) * w)[:, None] * up + np.sin(f * w)[:, None] * rim) / np.sin(w)[:, None]; u = a / 360 * ridges + twist * f + .35 * np.sin(a * D * 3); z = np.abs((u % 1) - .5) * 2
+            V.append(s.onto(s.C + d * .1, np.full(n, -(.0028 + s.loose) * step(np.array(f), .80 if s.loose > .002 else .90, 1.))- .0016 * z ** 4 * np.sin(np.pi * min(f * 1.05, 1)))[0])
+        s.caps.append(np.array(V))
 
 
 def under(s, tip, n=26, w=.019, skip=50, lift=-.012):
@@ -101,68 +133,62 @@ TUFT = (170, .128)                                   # the whorl at the back of 
 
 def tousled(cloth, seed):
     """Boy, reference 3: full, soft layers from a parting left of centre; a long point between the eyes, ends lifting at the sides."""
-    s = Style(cloth, seed, .035, .42, (.026, .052, .006, -.030), nape=.26); j = lambda k: s.r.normal() * k; P = (30, .112)
-    s.cap(lambda a: np.interp(abs(a), [0, 40, 80, 180], [.066, .058, .040, .030])); under(s, lambda a: -.050 if abs(a) > 105 else -.018)
-    for a in (118, 139, 160, 181, 202, 223, 244): s.clump((a, .06), (a + j(4), -.074 + .016 * abs(a - 180) / 60 + j(.008)), .0180, 3, 9, .014, lift=-.016, flick=.004, turn=j(12), fine=1.4, wave=(.003, .9, s.r.random()))
+    s = Close(seed, (.026, .052, .006, -.030), (.021, .0165, .019), .0050); j = lambda k: s.r.normal() * k; P = (30, .112)
+    s.cap()
+    for a in (118, 139, 160, 181, 202, 223, 244): s.clump((a, .06), (a + j(4), -.052 + .010 * abs(a - 180) / 60 + j(.005)), .0170, 3, 9, .010, lift=-.0030, flick=.003, turn=j(12), fine=1.4, wave=(.003, .9, s.r.random()))
     for a in (98, 124, 150, 176, 202, 228, 254, 272): s.clump((a, .105), (a + j(4), -.036 + j(.011)), .0205, 3, 10, .016, lift=.000, flick=.009, turn=j(16), fine=1.4, wave=(.004, .9, s.r.random()))
     for a in (106, 138, 170, 206, 240, 266): s.clump(TUFT, (a + j(4), .018 + j(.008)), .0240, 3, 11, mid=[(a, .095)], lift=.0045, flick=.013, turn=j(18))
     for a, t, k in ((88, -.030, 12), (72, -.022, 10), (-94, -.034, -12), (-78, -.026, -10)): s.clump((a, .110), (a, t), .0205, 3, 9, lift=.003, flick=.018, turn=k)
-    for a, t in ((62, -.046), (-66, -.050)): s.clump((a, .09), (a, t), .0125, 2, 7, lift=-.006, flick=.004)
+    for a, t in ((62, -.046), (-66, -.050)): s.clump((a, .09), (a, t), .0125, 2, 7, lift=-.0010, flick=.004)
     # fringe
     for a, t, w, m, n in ((-60, -.010, .0185, (-34, .092), 3), (-43, .001, .0190, (-20, .090), 3), (-25, .008, .0190, (-6, .088), 3), (-5, -.020, .0205, (6, .080), 2), (11, .012, .0130, (16, .080), 2)): s.clump(P, (a, t), w, n, 7, .013, mid=[m], lift=.002 + .002 * (a == -5), thick=.26, sway=.02, fat=.5, turn=-6)
     for a, t, w, m in ((33, .030, .0125, (33, .080)), (47, .004, .0170, (43, .085)), (60, -.014, .0180, (52, .085))): s.clump(P, (a, t), w, 3, 7, .013, mid=[m], lift=.003, thick=.26, sway=.02, fat=.5, turn=8, flick=.004)
-    for a, y, f, k in ((-74, .104, .015, 12), (-118, .092, .015, -12), (80, .102, .016, -14), (-34, .128, .012, 14), (118, .094, .016, 12)): s.lock((a + 40, .134), (a, y), .0125, lift=.003, flick=f, turn=k, sway=.03, fat=.35, fine=1.2)
+    for a0, y0, a, y, w, f, k in ((-110, .112, -68, .078, .0130, .0080, -6), (-70, .113, -42, .094, .0130, .0080, 8), (-20, .1135, -14, .104, .0125, .0080, -9), (45, .113, 24, .098, .0130, .0080, -8), (95, .112, 60, .082, .0130, .0080, 7), (150, .112, 116, .076, .0135, .0080, 8), (200, .112, 168, .088, .0135, .0080, 8), (240, .112, 228, .078, .0135, .0080, -8)): s.clump((a0, y0), (a, y), w, 3, 10, .010, lift=.0010, thick=.24, flick=f, rise=-.006, turn=k, sway=.03, fat=.38, fine=1.2)
     return s
 
 
 def cropped(cloth, seed):
-    """Boy, references 5 and 6: cut short and close to the skull. Short overlapping locks circle the whorl, get shorter towards the nape and sweep
-    forwards into an uneven fringe of broad and narrow tips over a bare forehead."""
-    s = Style(None, seed, .0135, .80, (.012, .050, .004, -.030), nape=.40); j = lambda k: s.r.normal() * k; u = lambda a, b: s.r.uniform(a, b)
-    s.cap(lambda a: np.interp(abs(a), [0, 35, 62, 90, 180], [.078, .070, .050, .034, .010]))
-    # shingles, lowest first: (height of the roots, of the tips, first heading, how many, half width, lift)
-    for y0, y1, lo, n, w, l in ((.010, -.066, 122, 13, .0105, -.0095), (.040, -.044, 108, 13, .0130, -.0060), (.072, -.014, 92, 13, .0150, -.0030), (.096, .020, 80, 12, .0160, .0000)):
-        for a in np.linspace(lo, 360 - lo, n):
-            up = .034 * max(0, abs(a - 180) / 90 - .42) * (y1 < .0); s.clump((a + j(2), y0), (a + 5 + j(4), y1 + up + j(.005)), w * u(.8, 1.15), 2 + (s.r.random() > .5), 8, .010, lift=l, thick=.20, flick=.0015 + abs(j(.0015)), turn=6 + j(8), sway=.01, fat=u(.35, .55), fine=1.45, wave=(.0022, .8, u(0, 1)), curl=j(.002))
-    # the crown, turning about the whorl
-    for a in np.linspace(84, 276, 10): s.clump(TUFT, (a + 8 + j(5), .056 + j(.006)), .0160 * u(.8, 1.15), 3, 9, .010, mid=[(a, .100)], lift=.0020, rise=-.0035, thick=.22, flick=.0035, turn=8 + j(8), sway=.015, fat=.42, fine=1.45, wave=(.0025, .8, u(0, 1)))
-    # sides: sideburns, then tufts that stop above the ears
+    """Boy, references 5 and 6: cut short, close to the skull. A high bare forehead under a few broad hooked points, spikes at the temples, clean round the ears and tapered into the neck."""
+    s = Close(seed, (.004, -.012, .002, -.030)); j = lambda k: s.r.normal() * k; u = s.r.uniform; s.cap()
+    # neck: short points lying on the skin
+    for a in np.linspace(126, 234, 12): s.lock((a, -.008), (a + j(3), -.046 + .004 * (abs(a - 180) / 54) ** 2 + j(.002)), .0085 * u(.85, 1.2), lift=-.0004, thick=.16, sway=.0, fat=.4, fine=1.3, rise=-.006, turn=j(6))
+    # back: sparse tips that barely leave the surface
+    for y0, y1, lo, n in ((.030, -.026, 122, 7), (.066, .008, 104, 8), (.096, .044, 100, 8)):
+        for a in np.linspace(lo, 360 - lo, n) + j(4): s.clump((a, y0), (a + 7 + j(4), y1 + j(.006)), .0135 * u(.85, 1.2), 2, 9, .012, lift=-.0016, thick=.16, flick=.0028, rise=-.008, turn=7 + j(7), sway=.005, fat=.4, fine=1.35)
     for g in (1, -1):
-        s.lock((g * 70, .070), (g * 72, -.020), .0100, lift=-.0085, thick=.14, sway=.0, fine=1.9, fat=.7)
-        for a, y, w, l in ((82, .022, .0125, -.002), (70, .012, .0120, -.001), (76, .036, .0135, .002), (62, .026, .0125, .002)): s.clump((g * (a - 4), .100), (g * a, y + j(.003)), w, 2, 7, .009, lift=l, thick=.2, flick=.004, turn=g * 7, sway=.01, fat=.45, fine=1.45, curl=.003 * g)
-    # the top, combed forwards in two uneven rows
-    for a0, a, y, w in ((-150, -62, .078, .0150), (-120, -44, .086, .0140), (-80, -26, .090, .0150), (-20, -8, .094, .0135), (30, 10, .092, .0150), (80, 29, .089, .0140), (120, 47, .084, .0150), (150, 64, .077, .0140)): s.clump((a0, .124), (a, y + j(.003)), w, 3, 8, .007, lift=.0045, thick=.24, flick=.0040, turn=j(9), sway=.012, fat=.40, fine=1.4, rise=-.004, wave=(.002, .8, u(0, 1)))
-    # fringe: broad tips and narrow ones by turns, hooking away from the middle
-    for a, t, w, n, k in ((-60, .016, .0110, 1, -5), (-50, .034, .0105, 1, -5), (-41, .029, .0115, 2, -7), (-31, .043, .0100, 1, -5), (-22, .035, .0120, 2, -8), (-12, .044, .0105, 1, -5), (-3, .032, .0120, 2, -6), (7, .043, .0105, 1, 4), (17, .036, .0120, 2, 8), (27, .042, .0100, 1, 5), (36, .032, .0120, 2, 8), (46, .043, .0100, 1, 5), (56, .024, .0115, 1, 5)):
-        s.clump((a * .78, .112), (a + k * .5, t), w, n, 9, .014, mid=[(a * .97, .086)], lift=.0035, thick=.28, sway=.012, fat=.34, fine=1.05, turn=k * 1.2, flick=.002, curl=-.0006 * k)
-    # a few short tufts that will not lie flat
-    for a0, a, y, w, f, k in ((-140, -70, .098, .0125, .010, 16), (-60, -34, .110, .0120, .011, -14), (0, 4, .113, .0125, .010, 14), (60, 36, .109, .0120, .011, 14), (140, 72, .098, .0125, .010, -14), (170, 128, .098, .0120, .008, 14), (190, 216, .100, .0125, .008, -14)): s.clump((a0, .1265), (a, y), w, 2, 12, .006, lift=.0060, thick=.26, flick=f, turn=k, sway=.02, fat=.35, fine=1.25, rise=-.002)
+        s.lock((g * 66, .040), (g * 72, -.018), .0085, mid=[(g * 69, .012)], lift=-.0002, thick=.12, sway=.0, fat=.55, fine=1.5, rise=-.004)                   # sideburn
+        for a0, y0, a, y, w, f, k in ((66, .096, 71, .050, .0105, .0080, 5), (76, .090, 80, .032, .0125, .0100, 3), (88, .080, 92, .020, .0115, .0085, 6), (102, .080, 108, .022, .0120, .0060, 6)): s.clump((g * a0, y0), (g * a, y + j(.003)), w, 2, 6, .010, lift=.0, thick=.24, flick=f, rise=-.007, turn=g * k, sway=.008, fat=.35, fine=1.15)
+    # top: a few loose ends breaking the outline
+    for a0, y0, a, y, w, f, k in ((-110, .112, -66, .074, .0120, .0050, -5), (-70, .113, -40, .092, .0120, .0050, 7), (-20, .1135, -14, .105, .0115, .0065, -8), (45, .113, 22, .099, .0120, .0055, -7), (95, .112, 58, .080, .0120, .0050, 6), (150, .112, 116, .076, .0125, .0045, 7), (200, .112, 168, .088, .0125, .0045, 7), (240, .112, 228, .078, .0125, .0045, -7)): s.clump((a0, y0), (a, y), w, 3, 9, .008, lift=.0004, thick=.22, flick=f, rise=-.006, turn=k, sway=.012, fat=.38, fine=1.2)
+    # fringe: broad points resting on the forehead, hooking outwards
+    for a, t, w, n, k in ((-60, .024, .0085, 1, -3), (-51, .038, .0095, 1, -6), (-41, .047, .0105, 2, -7), (-30, .044, .0110, 1, -9), (-19, .057, .0100, 1, -6), (-9, .047, .0115, 2, -9), (2, .060, .0095, 1, 3), (11, .049, .0115, 1, 9), (22, .056, .0100, 2, 7), (32, .043, .0110, 1, 9), (42, .049, .0095, 1, 5), (51, .034, .0095, 2, 6), (60, .022, .0080, 1, 3)):
+        s.clump((a * .86, .100), (a + k * .35, t), w, n, 9, .011, mid=[(a * .97, .082)], lift=.0010, thick=.24, sway=.004, fat=.36, fine=1.0, rise=-.006, turn=k * .30, flick=.0010, curl=-.00025 * k)
     return s
 
 
 def spiky(cloth, seed):
     """Boy, reference 1: a wild shag. Fringe between the eyes, long ends flying out all round, a tail at the nape."""
-    s = Style(cloth, seed, .029, .46, (.000, .040, .000, -.030), nape=.20); j = lambda k: s.r.normal() * k
-    s.cap(lambda a: np.interp(abs(a), [0, 40, 80, 180], [.068, .060, .044, .036])); under(s, lambda a: -.058 if abs(a) > 105 else -.018)
-    for a in (122, 142, 162, 182, 202, 222, 242): s.clump((a, .06), (a + j(3), -.108 + .022 * abs(a - 180) / 60 + j(.006)), .0190, 2, 8, .02, lift=-.014, flick=.013, turn=j(8))
+    s = Close(seed, (.000, .040, .000, -.030), (.020, .0160, .018), .0050); j = lambda k: s.r.normal() * k
+    s.cap()
+    for a in (122, 142, 162, 182, 202, 222, 242): s.clump((a, .06), (a + j(3), -.066 + .016 * abs(a - 180) / 60 + j(.005)), .0170, 3, 8, .014, lift=-.0020, flick=.010, turn=j(8))
     for a in (100, 126, 152, 178, 204, 230, 256): s.clump((a, .105), (a + j(4), -.040 + j(.008)), .0235, 2, 11, .018, lift=.001, flick=.026, turn=j(10))
     for a in (98, 132, 166, 200, 234, 264): s.clump(TUFT, (a + j(4), .022 + j(.006)), .0240, 2, 11, .014, mid=[(a, .098)], lift=.004, flick=.022, turn=j(9))
     for a, t, k in ((84, -.026, 14), (68, -.012, 12), (-84, -.026, -14), (-68, -.012, -12)): s.clump((a, .112), (a, t), .0185, 3, 10, .016, lift=.003, flick=.030, turn=k)
-    for a, t in ((62, -.056), (-62, -.056)): s.clump((a, .09), (a, t), .0110, 2, 7, lift=-.006, flick=.004)
+    for a, t in ((62, -.056), (-62, -.056)): s.clump((a, .09), (a, t), .0110, 2, 7, lift=-.0010, flick=.004)
     for a, t, w, m in ((-52, -.006, .0165, (-34, .09)), (-34, .003, .0170, (-22, .09)), (-16, .002, .0160, (-10, .09)), (2, -.022, .0180, (4, .09)), (19, .006, .0155, (14, .09)), (36, .003, .0165, (24, .09)), (52, -.008, .0160, (36, .09))): s.clump((a * .5, .118), (a, t), w, 2 + (abs(a) > 10), 6, .012, mid=[m], lift=.002, thick=.27, sway=.02, turn=-a * .15)
-    for a, y, f, k in ((-72, .098, .030, 12), (-112, .086, .028, -12), (76, .096, .030, -14), (-30, .124, .024, 14), (112, .088, .028, 12), (40, .125, .024, -12)): s.lock((a + 40, .127), (a, y), .0125, lift=.003, flick=f, turn=k, sway=.04, fat=.35, fine=1.15)
+    for a0, y0, a, y, w, f, k in ((-110, .112, -68, .078, .0130, .0170, -6), (-70, .113, -42, .094, .0130, .0150, 8), (-20, .1135, -14, .104, .0125, .0140, -9), (45, .113, 24, .098, .0130, .0150, -8), (95, .112, 60, .082, .0130, .0170, 7), (150, .112, 116, .076, .0135, .0140, 8), (200, .112, 168, .088, .0135, .0130, 8), (240, .112, 228, .078, .0135, .0140, -8)): s.clump((a0, y0), (a, y), w, 3, 10, .010, lift=.0010, thick=.24, flick=f, rise=-.006, turn=k, sway=.03, fat=.38, fine=1.2)
     return s
 
 
 def curtain(cloth, seed):
     """Boy, reference 2: parted in the middle, two soft wings down to the brows, short at the nape."""
-    s = Style(cloth, seed, .026, .52, (.000, .062, .000, -.030), nape=.28); j = lambda k: s.r.normal() * k
-    s.cap(lambda a: np.interp(abs(a), [0, 25, 60, 90, 180], [.076, .072, .056, .040, .030])); under(s, lambda a: -.052 if abs(a) > 105 else -.012, skip=62)
-    for a in (120, 141, 162, 183, 204, 225, 244): s.clump((a, .06), (a + j(4), -.080 + .014 * abs(a - 180) / 60 + j(.007)), .0170, 3, 8, .014, lift=-.012, flick=.004, turn=j(12), fine=1.4, wave=(.003, .9, s.r.random()))
+    s = Close(seed, (.000, .062, .000, -.030), (.0185, .0130, .016), .0040); j = lambda k: s.r.normal() * k
+    s.cap()
+    for a in (120, 141, 162, 183, 204, 225, 244): s.clump((a, .06), (a + j(4), -.052 + .010 * abs(a - 180) / 60 + j(.005)), .0160, 3, 8, .010, lift=-.0028, flick=.003, turn=j(12), fine=1.4, wave=(.003, .9, s.r.random()))
     for a in (100, 126, 152, 180, 208, 234, 260): s.clump((a, .105), (a + j(4), -.034 + j(.010)), .0210, 3, 10, .016, lift=.000, flick=.006, turn=j(14), fine=1.4, wave=(.004, .9, s.r.random()))
     for g in (1, -1):
         for a, t, w, m in ((90, -.030, .0215, (80, .09)), (74, -.022, .0205, (62, .092)), (60, -.012, .0190, (46, .092)), (46, .000, .0175, (31, .088)), (34, .014, .0150, (20, .084)), (21, .044, .0110, (11, .088))): s.clump((g * 8, .118), (g * a, t), w, 3 if a > 40 else 2, 6, .010, mid=[(g * m[0], m[1])], lift=.003, thick=.26, flick=.008, turn=g * 5, sway=.025, fat=.5)
-        s.clump((g * 66, .09), (g * 66, -.044), .0115, 2, 6, lift=-.006, flick=.003)
+        s.clump((g * 66, .09), (g * 66, -.044), .0115, 2, 6, lift=-.0010, flick=.003)
     return s
 
 
