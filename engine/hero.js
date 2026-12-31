@@ -15,8 +15,8 @@ async function strip(f, aniso) { const im = await bitmap(f), n = im.width, k = i
 export const HAIRS = { brown: ['#8a5a3c', '#54301f', '#e2b088'], black: ['#2d2d35', '#15151b', '#5a5e70'], silver: ['#d5dae6', '#969dbb', '#ffffff'], honey: ['#f7bf80', '#cd8a55', '#fff4dc', '#ee8f9e'], peach: ['#f2b488', '#c97f5e', '#fff1e2'], blonde: ['#f0cd7c', '#bd8743', '#fff3c4'], red: ['#c2482f', '#76221f', '#ffa277'], blue: ['#4c7fc4', '#2a4684', '#b5dcff'] };
 /** First style named is the one worn at the start. eyes: [top, bottom] of the iris */
 export const LOOKS = {
-  boy: { styles: { cropped: 'Cropped', tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted' }, hair: 'black', skin: '#fbc9a2', eyes: ['#2c2e38', '#8f94a4'], ex: 36, ew: 21.5, up: 9.8, low: 7.4, tilt: 1.2, lash: 4.0, girl: 0, iris: [6.8, 7.6], browY: 29, browW: 4.4, slant: 1.4, noseY: -38, mouthY: -68, mouthW: 17 },
-  girl: { styles: { long: 'Long', bob: 'Short' }, hair: 'honey', skin: '#ffd9c2', eyes: ['#7a1b3c', '#f4809f'], ex: 43, ew: 22, up: 15.6, low: 12.6, tilt: 1.6, lash: 5.4, girl: 1, iris: [12.6, 15.2], browY: 34, browW: 1.8, slant: .6, noseY: -26, mouthY: -59, mouthW: 15 },
+  boy: { styles: { cropped: 'Cropped', tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted' }, hair: 'black', skin: '#fbc9a2', eyes: ['#2b2c33', '#74757c'], ex: 36, ew: 21.5, lid: [5.5, 9.8, .8, 7.4], lash: 4.2, girl: 0, iris: [6.7, 7.4], browY: 29, browW: 4.0, slant: -1, noseY: -38, mouthY: -68, mouthW: 17 },
+  girl: { styles: { long: 'Long', bob: 'Short' }, hair: 'honey', skin: '#ffd9c2', eyes: ['#7a1b3c', '#f4809f'], ex: 43, ew: 22, lid: [3.2, 13, 6.5, 15.2], lash: 4.6, girl: 1, iris: [13.6, 14.8], browY: 34, browW: 1.8, slant: .6, noseY: -26, mouthY: -59, mouthW: 15 },
 };
 /** Clothes both can wear; the first is worn at the start. Each is cut in tools/hero. */
 export const OUTFITS = { adventurer: 'Adventurer', ranger: 'Ranger' };
@@ -45,30 +45,32 @@ function materials(tex, K) {
   const FV = { uniforms: { uMouth: ink.uMouth }, head: 'attribute vec4 aA;attribute vec3 aT;uniform vec4 uMouth;varying vec3 vF;varying vec4 vA;', begin: 'transformed+=vec3(0.,-.0115,-.0035)*aA.x*uMouth.x*(1.-.25*uMouth.w);', end: 'vF=aT;vA=aA;' };
   const face = cel({}, { ...FV, key: 'aface' }, { key: 'aface' + K.girl, uniforms: ink, tint: pink, edge: .0, high: .3, head: `varying vec3 vF;varying vec4 vA;uniform vec4 uLidL,uLidR,uBrows,uMouth,uMore;uniform vec2 uGaze;uniform vec3 uCamL,uHairA,uHairB;uniform float uFringe;float px_;vec3 shine_;
 float on_(float d){return clamp(.5-d/px_,0.,1.);}
-float bump_(float x,float c,float w){return max(0.,1.-abs(x-c)/w);}
+/** a tapering stroke */
+float hair_(vec2 q,vec2 a,vec2 b,float r){vec2 d=b-a;float t=clamp(dot(q-a,d)/dot(d,d),0.,1.);return on_(length(q-a-d*t)-r*(1.-t)-.12);}
+/** heights of the upper and lower lid at u, from the inner corner (-1) to the outer (1). The lids end apart in height: the lower one leaves the upper like a bowl */
+vec3 lids_(float u,vec4 lid){float v=min(abs(u),1.),f=1.-v*v,ends=mix(${n1(K.lid[0])},${n1(K.lid[2])},clamp(u*.5+.5,0.,1.)),w=abs(clamp(u,-1.,1.)+.14*f);
+ float open=ends+${n1(K.lid[1] - (K.lid[0] + K.lid[2]) / 2)}*(1.-pow(w,2.3))+3.*lid.w*f,deep=${n1(K.lid[3])}*(1.+.12*lid.w)*(1.-.62*lid.y);
+ float low=ends-(ends+deep)*pow(max(0.,1.-pow(v,${K.girl ? '2.5' : 'u>0.?2.1:3.2'})),${K.girl ? '.62' : 'u>0.?.85:.5'}),mid=mix(ends*.25-deep*.7*f,${n1(K.lid[1] * .48)}*f,lid.z),up=mix(open,mid,lid.x);return vec3(up,mix(min(low,mix(low,mid,lid.z*lid.x)),up,smoothstep(.55,1.,lid.x)),open);}
 void eye_(inout vec3 c,vec2 p,float s,vec4 lid,vec2 brow){
  vec2 q=vec2(p.x*s-${n1(K.ex)},p.y);float u=q.x/${n1(K.ew)},v=min(abs(u),1.),shut=lid.x,hap=lid.z;if(abs(u)>1.7||p.y<-32.||p.y>48.)return;
- float base=${n1(K.tilt)}*u-1.,arc=1.-pow(v,2.5),flat_=1.-v*v,um=u*u;
- float open=${n1(K.up)}*(1.+.16*lid.w)*pow(v>=1.?0.:1.-pow(abs(clamp(u,-1.,1.)+.08*(1.-v)),2.7),.82);
- float low=-${n1(K.low)}*(1.+.12*lid.w)*(1.-.62*lid.y)*arc,mid=mix(low*.75,${n1(K.up * .48)}*flat_,hap);
- float up=base+mix(open,mid,shut);low=base+min(low,mid);low=mix(low,up,smoothstep(.55,1.,shut));if(u>1.)up+=(u-1.)*${n1(K.girl ? 6 : 2)};
+ float um=u*u;vec3 l_=lids_(u,lid);float up=l_.x,low=l_.y,open=l_.z;if(u>1.)up+=(u-1.)*${n1(K.girl ? 2.5 : -4)};
  float in_=on_(q.y-up)*on_(low-q.y)*on_((abs(u)-1.)*${n1(K.ew)});
  vec3 V=normalize(uCamL-vF);vec2 par=V.xy/max(V.z,.35)*vec2(s,1.)*-2.2;
- vec2 r=vec2(${n1(K.iris[0])},${n1(K.iris[1])})*(1.-.10*max(lid.w,0.)),k=q-vec2(uGaze.x*s*13.,uGaze.y*11.+${n1(K.girl ? 1.2 : .6)})+par+vec2(1.2,0.);float d=length(k/r);
- vec3 w=mix(vec3(.93,.94,.97),vec3(.60,.62,.76),on_(up-${n1(K.up * .26)}-q.y));
+ vec2 r=vec2(${n1(K.iris[0])},${n1(K.iris[1])})*(1.-.10*max(lid.w,0.)),k=q-vec2(uGaze.x*s*13.,uGaze.y*11.+${n1(K.girl ? -.4 : 1.2)})+par+vec2(1.2,0.);float d=length(k/r);
+ vec3 w=mix(vec3(.93,.94,.97),vec3(.60,.62,.76),on_(up-${n1(K.lid[1] * .24)}-q.y));
  float g=clamp(.5-k.y/r.y*.5,0.,1.);vec3 i=mix(${gl(K.eyes[0])},${gl(K.eyes[1])},smoothstep(.30,.95,g));i=mix(i,i*1.35+.03,on_((length((k+vec2(0.,r.y*.42))/(r*vec2(.62,.40)))-1.)*4.)*.6);i=mix(i,${gl(K.eyes[0])}*.30,on_((.40-0.-(.80-length(k/(r*vec2(1.,1.05)))))*6.)*0.);
- i=mix(i,${gl(K.eyes[0])}*.22,on_((.84-d)*r.x));i=mix(i,${gl(K.eyes[0])}*.12,on_((length(k/(r*vec2(.38,.42)))-1.)*3.5));i*=mix(1.,.45,on_(up-${n1(K.up * .30)}-q.y));
+ i=mix(i,${gl(K.eyes[0])}*.22,on_((.84-d)*r.x));i=mix(i,${gl(K.eyes[0])}*.12,on_((length(k/(r*vec2(${K.girl ? '.30,.34' : '.36,.40'})))-1.)*3.5));i*=mix(1.,.45,on_(up-${n1(K.lid[1] * .28)}-q.y));
  w=mix(w,i,on_((d-1.)*r.x));vec2 e=vec2(k.x*s,k.y);
- float hl=max(on_(length((e-vec2(-.36,.40)*r)/vec2(1.,1.15))-r.x*.27),on_(length(e-vec2(.38,-.46)*r)-r.x*.13));w=mix(w,vec3(1.),hl);c=mix(c,w,in_);shine_+=vec3(hl*in_);
- vec3 dark=mix(vec3(.030,.016,.022),uHairB*.25,.35);
- float th=${n1(K.lash)}*mix(${n1(K.girl ? .55 : .42)},1.,smoothstep(-1.,.55,u))*mix(1.,.72,shut)*smoothstep(-1.12,-.86,u)*(1.-smoothstep(1.,${n1(K.girl ? 1.36 : 1.26)},u));
- ${K.girl ? 'th+=(3.6*bump_(u-(q.y-up)*.022,.70,.10)+4.2*bump_(u-(q.y-up)*.026,.93,.11)+2.2*bump_(u-(q.y-up)*.018,.46,.08));' : 'th+=1.3*bump_(u-(q.y-up)*.03,.98,.16);'}
+ ${K.girl ? 'float hl=max(max(on_(length((e-vec2(.24,.44)*r)/vec2(1.,1.1))-r.x*.26),on_(length((e-vec2(-.36,.24)*r)/vec2(1.,1.15))-r.x*.15)),max(on_(length(e-vec2(-.50,-.52)*r)-r.x*.09),on_(length(e-vec2(.56,-.46)*r)-r.x*.10)));' : 'float hl=on_(length(e-vec2(-.36,.34)*r)-r.x*.26);'}w=mix(w,vec3(1.),hl);c=mix(c,w,in_);shine_+=vec3(hl*in_);
+ vec3 dark=mix(vec3(.030,.016,.022),uHairB*.25,${n1(K.girl ? .12 : .35)});
+ float th=${n1(K.lash)}*mix(${n1(K.girl ? .34 : .62)},1.,smoothstep(-1.,${n1(K.girl ? .5 : -.2)},u))*mix(1.,.72,shut)*smoothstep(${K.girl ? '-1.10,-.80' : '-1.06,-.86'},u)*(1.-smoothstep(${K.girl ? '.95,1.50' : '.55,1.16'},u));
  float lash=on_(abs(q.y-up-th*.36)-th*.5)*step(.12,th);
+ ${K.girl ? 'for(int i=0;i<4;i++){float f=float(i),a=.52+f*.17;vec2 o=vec2(a*' + n1(K.ew) + ',lids_(a,lid).x+3.-f*.25);lash=max(lash,hair_(q,o,o+vec2(4.4+f*1.5,mix(4.8-f*1.2,-1.5,shut)),1.35));}' : ''}
  float lo=on_(abs(q.y-low+.35)-${n1(K.girl ? .8 : .5)}*smoothstep(-.25,.5,u)*(1.-smoothstep(.9,1.04,u)))*step(-.2,u)*step(u,1.)*(1.-smoothstep(.5,.9,shut));
- float cr=on_(abs(q.y-mix(up,base+open,.55)-th*.8-${n1(K.girl ? 3.4 : 2.8)}-.8*u)-.42*smoothstep(-.75,-.2,u)*(1.-smoothstep(.75,1.08,u)))*step(-.75,u)*step(u,1.08)*.75;
- ${K.girl ? 'float dn=low-q.y;for(int i=0;i<3;i++){float ux=.40+float(i)*.21;lo=max(lo,on_(abs(q.x-ux*' + n1(K.ew) + '-dn*.45)-.42*(1.-dn/4.))*on_(-dn)*on_(dn-3.4)*(1.-smoothstep(.3,.7,shut)));}' : 'for(int i=0;i<2;i++){float yy=low-3.4-float(i)*2.1-um*1.2,x0=float(i)*.18;lo=max(lo,on_(abs(q.y-yy)-.30)*step(abs(u-.12-x0),.42-float(i)*.12)*.55);}if(s<0.)lo=max(lo,on_(length(q-vec2(13.,-19.))-.85));'}
+ float cr=on_(abs(q.y-mix(up,open,.55)-th*.8-${n1(K.girl ? 2.8 : 3.2)})-.42*smoothstep(-.75,-.2,u)*(1.-smoothstep(.75,1.08,u)))*step(-.75,u)*step(u,1.08)*.75;
+ ${K.girl ? 'for(int i=0;i<5;i++){float a=.34+float(i)*.155;vec2 o=vec2(a*' + n1(K.ew) + ',lids_(a,lid).y-1.);lo=max(lo,hair_(q,o,o+vec2(1.2+a*2.6,-3.6+a*2.2),.62)*(1.-smoothstep(.3,.7,shut)));}' : 'for(int i=0;i<2;i++){float yy=low-3.4-float(i)*2.1-um*1.2,x0=float(i)*.18;lo=max(lo,on_(abs(q.y-yy)-.30)*step(abs(u+.34-x0),.40-float(i)*.10)*.8);}if(s<0.)lo=max(lo,on_(length(q-vec2(13.,-19.))-.85));'}
  c=mix(c,dark,max(lash,max(lo,cr*.8)));
- float bu=(u+.02)/1.08,by=${n1(K.browY)}+brow.x*5.2+(${n1(K.slant)}+brow.y*4.6)*bu+${n1(K.girl ? 2.6 : 1.3)}*(1.-bu*bu)*(1.-.5*abs(brow.y)),bt=${n1(K.browW)}*smoothstep(-1.,-.80,bu)*pow(max(0.,1.-smoothstep(-.6,1.05,bu)),.55);
+ float bu=(u+${n1(K.girl ? .02 : .12)})/${n1(K.girl ? 1.08 : 1.24)},by=${n1(K.browY)}+brow.x*5.2+(${n1(K.slant)}+brow.y*${n1(K.girl ? 4.6 : 7.4)})*bu+${n1(K.girl ? 2.6 : 1.3)}*(1.-bu*bu)*(1.-.5*abs(brow.y)),bt=${n1(K.browW)}*smoothstep(-1.,-.80,bu)*pow(max(0.,1.-smoothstep(-.6,1.05,bu)),.55);
  c=mix(c,uHairB*.22+vec3(.02,.01,.01),on_(abs(q.y-by)-bt*.5)*step(.1,bt)*step(abs(bu),1.05));}` , color: `diffuseColor.rgb=${skinC};px_=1.;shine_=vec3(0.);if(vF.x>-5.){vec2 p=vF.xy*1000.;px_=max(length(vec2(dFdx(p.x),dFdy(p.x))),length(vec2(dFdx(p.y),dFdy(p.y))))*1.15+1e-4;vec3 c=diffuseColor.rgb;float ax=abs(p.x);
 if(vF.z>.012){
  float bl=exp(-pow((ax-43.)/12.,2.)-pow((p.y+21.)/7.,2.));c=mix(c,vec3(1.,.36,.30),bl*(${n1(K.girl ? .34 : .05)}+.34*uMore.z));

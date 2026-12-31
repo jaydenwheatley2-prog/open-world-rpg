@@ -71,7 +71,7 @@ After changing region positions, city sizes or land shape in `world.js` or `tool
 
 | To change | Edit | Then |
 |---|---|---|
-| Hair colours, eye size and colour, skin, brows, mouth size | `HAIRS` and `LOOKS` at the top of `engine/hero.js` | reload |
+| Hair colours, eye shape (`lid`: height of the inner corner, top, outer corner and bottom), size and colour, skin, brows, mouth size | `HAIRS` and `LOOKS` at the top of `engine/hero.js` | reload |
 | Expressions | `MOODS` in `engine/hero-face.js` | reload |
 | Walk and run | the joint curves at the top of `engine/hero-gait.js` | reload |
 | Haircuts | one short function each in `tools/hero/hair.py`; list a new one in `STYLES` there and in `LOOKS` | rebuild |
