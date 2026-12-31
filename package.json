@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "bake": "node tools/bake.js && node tools/bake-outer.js",
+    "bake": "node tools/bake.js && node tools/bake-outer.js && node tools/peaks.js",
     "test": "node --test"
   }
 }

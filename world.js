@@ -1,5 +1,6 @@
 // The shape of the world: regions, noise, and the height function that everything stands on.
 // Shared by the page, its workers and tools/bake.js. Units are metres; +x is east, +z is south.
+import { CAVES } from './engine/cavemap.js';
 export const N = 2560, CELL = 25, SIZE = N * CELL, HALF = SIZE / 2;
 export const H_MIN = -200, H_RANGE = 2700;
 
@@ -52,6 +53,19 @@ export function noise(x, z) {
 export function fbm(x, z, o = 4) { let s = 0, a = 0.5; for (let i = 0; i < o; i++) { s += a * noise(x, z); a *= 0.5; const t = x * 1.6 - z * 1.2 + 17.3; z = x * 1.2 + z * 1.6 + 9.1; x = t; } return s; }
 export function ridged(x, z, o = 5) { let s = 0, a = 0.5, w = 1; for (let i = 0; i < o; i++) { let n = 1 - Math.abs(noise(x, z)) * 1.25; n = Math.max(n, 0); n *= n * w; w = clamp(n * 1.6, 0, 1); s += a * n; a *= 0.5; const t = x * 1.6 - z * 1.2 + 31.7; z = x * 1.2 + z * 1.6 + 5.3; x = t; } return s; }
 
+// Bare rock on a slope: gullies that run straight downhill and fork as they go, with sharp ribs between them, and beds of hard
+// rock that stand out as walls with ledges above. (gx, gz) is the slope of the broad land, h its height.
+const TAU = Math.PI * 2;
+function crag(x, z, h, gx, gz, k) {
+  let d = 0, f = 1 / 118, a = 15, warp = noise(x / 210 + 5, z / 210) * 1.4; x += 9 * noise(x / 47, z / 47 + 3); z += 9 * noise(x / 47 + 6, z / 47);
+  for (let o = 0; o < 4; o++) {
+    const l = Math.hypot(gx, gz) || 1, px = -gz / l, pz = gx / l, X = x * f, Z = z * f, I = Math.floor(X), J = Math.floor(Z); let c = 0, s = 0, t = 1e-6;
+    for (let j = J - 1; j <= J + 1; j++) for (let i = I - 1; i <= I + 1; i++) { const n = P[P[i & 255] + (j & 255)], u = X - i - .2 - .6 * (n & 15) / 15, v = Z - j - .2 - .6 * (n >> 4) / 15, r = 1 - u * u - v * v; if (r <= 0) continue; const w = r * r, q = (u * px + v * pz) * TAU * 1.15 + n * .7; c += w * Math.cos(q); s += w * Math.sin(q); t += w; }
+    const m = Math.sqrt(c * c + s * s) + 1e-6, y = Math.min(1, m / t * 1.6), rib = 1 - 2 * Math.sqrt(Math.max(0, (1 - c / m) / 2)); d += a * rib * y; const g = -s / m * y * a * TAU * 1.15 * f * .75; gx += px * g; gz += pz * g; a *= .5; f *= 2.13; }
+  const v = (h + d + 40 * warp + 46 * noise(h / 83, (x + z) / 370) + x * .23 + z * .13) / 37, q = v - Math.floor(v), e = smooth(-.25, .35, noise(x / 330 + 2, z / 330 + 9)); d += 37 * .38 * e * (smooth(.3, .72, q) - q + .02);
+  return (d + (ridged(x / 17, z / 17, 3) - .35) * 3.2) * k;
+}
+
 // How much each region claims a point; borders wander and blend over a few hundred metres.
 export function weights(x, z, out, n = NR) {
   const wx = x + 1500 * fbm(x / 3800 + 3.1, z / 3800, 3), wz = z + 1500 * fbm(x / 3800 - 8.4, z / 3800 + 5.5, 3);
@@ -91,9 +105,10 @@ export function createWorld(H, data) {
   W.wild = (x, z) => { let m = 1; for (const s of spots) { const dx = x - s.x, dz = z - s.z, R = s.R * 1.6; if (dx < R && dx > -R && dz < R && dz > -R) m = Math.min(m, smooth(s.R, R, Math.hypot(dx, dz))); } return m; };
   W.detail = (x, z, w) => {
     const calm = Math.min(smooth(7, 40, W.road(x, z)), smooth(20, 70, W.river(x, z)), W.wild(x, z)); if (calm <= 0) return 0;
-    const s = W.slope(x, z), rough = smooth(0.28, 1.0, s);
-    let d = fbm(x / 85, z / 85, 5) * (1.6 + 26 * rough);
-    d += (ridged(x / 38, z / 38, 3) - 0.3) * 9 * rough;
+    let rough = smooth(0.28, 1.0, W.slope(x, z)), d = 0;
+    if (rough > 0) for (const c of CAVES) { const a = x - c.x, b = z - c.z; if (a < 110 && a > -110 && b < 110 && b > -110) { const k = smooth(110, 60, Math.hypot(a, b)); if (k > 0) { d = k * ((fbm(x / 85, z / 85, 5) * 26 + (ridged(x / 38, z / 38, 3) - 0.3) * 9) * rough); rough *= 1 - k; } } } // the hillsides that caves open into keep their shape
+    d += fbm(x / 85, z / 85, 5) * (1.6 + 5 * rough);
+    if (rough > 0) d += crag(x, z, W.macro(x, z), (W.macro(x + 14, z) - W.macro(x - 14, z)) / 28, (W.macro(x, z + 14) - W.macro(x, z - 14)) / 28, rough);
     if (w[SUN] > 0.02) { const q = x * 0.8 + z * 0.6 + 60 * noise(x / 260, z / 260), t = q / 95 - Math.floor(q / 95); d += w[SUN] * (t < 0.72 ? t / 0.72 : (1 - t) / 0.28) * 7 * smooth(-0.3, 0.4, noise(x / 420, z / 420)); }
     if (w[MIRE] > 0.02) d *= 1 - 0.6 * w[MIRE];
     if (w[EMBER] > 0.02) d += w[EMBER] * Math.abs(noise(x / 30, z / 30)) * 4;

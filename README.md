@@ -29,7 +29,7 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 - **In the world:** drag to look, WASD to move, Shift to go faster, Space up, C down, F to walk or fly, M for the map.
 - **On foot** you see your character from behind. Drag to look around, scroll (or pinch) to bring the camera closer, all the way in to first person. WASD runs, Shift sprints, C strolls, Space jumps. V or the Face button turns the camera to the face, and 1 to 6 play expressions. G swaps between the boy and the girl, H changes the haircut (eight for the boy, seven for the girl) , J the hair colour, K the clothes (adventurer or ranger) and L the eye colour; the browser remembers your choice. Walls stop you, open doors let you in, and stairs and ladders take you up.
 - **Sound button:** taverns, smithies, markets, water, wind and rain. It starts silent.
-- **Scenes tab:** 43 ready-made views, each with its own hour and weather.
+- **Scenes tab:** 47 ready-made views, each with its own hour and weather.
 - **Sky and detail tab:** weather, night of the moon, whether time passes, and Low, Medium or High detail. Use Low if it runs slowly.
 
 ## Files
@@ -65,6 +65,7 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `engine/post.js` | Contact shadows, light shafts, glow and colour |
 | `tools/bake.js`, `land.js` | Makes `tools/heartland.json`, the middle of the map: erosion, rivers and roads |
 | `tools/bake-outer.js` | Raises the ten outer lands around it and makes `data/world.json` |
+| `tools/peaks.js` | Carves the mountains in `data/world.json` with running water and rockfall, leaving towns, roads and rivers alone. Run it once per bake: it starts from the uncarved map |
 | `tools/textures.py`, `trees.cjs` | Make `textures/` and `data/trees.json` from the sources in `CREDITS.md` |
 
 After changing region positions, city sizes or land shape in `world.js` or `tools/bake.js`, run `npm run bake`. Run `npm test` to check the world. To split the slow town tests over three processes, run them with `PART=0/3`, `PART=1/3` and `PART=2/3`. One test fails if any land, river, road or settlement moves, so changes to the look cannot shift the map by accident.

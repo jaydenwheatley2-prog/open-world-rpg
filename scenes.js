@@ -42,5 +42,9 @@ export const SCENES = [
   { name: 'The Jade Pillars', note: 'Longyun between its stone towers', p: [-23560, 200, 20060], y: 0.75, t: -0.06, hour: 8.6, sky: 'fair' },
   { name: 'Gloamwood after dark', note: 'Mushrooms that light the forest', p: [-23900, 113.6, 5000], y: 0.5, t: 0.08, hour: 19.3, sky: 'clear' },
   { name: 'Heather on Ravenmoor', note: 'Purple hills and standing pines', p: [-23300, 139, -10900], y: 1.2, t: 0.02, hour: 14, sky: 'fair' },
-  { name: 'The Stormfjords', note: 'Skarnvik below its sheer cliffs', p: [-15560, 95, -24650], y: 0.42, t: 0.0, hour: 10.5, sky: 'fair' }
+  { name: 'The Stormfjords', note: 'Skarnvik below its sheer cliffs', p: [-15560, 95, -24650], y: 0.42, t: 0.0, hour: 10.5, sky: 'fair' },
+  { name: 'Roof of the Frostspires', note: 'First light over snow chutes and pines', p: [-900, 764, -6600], y: 0.45, t: 0, hour: 7.1, sky: 'fair' },
+  { name: 'Alpenglow', note: 'The last sun on the Frostspire wall', p: [-2500, 384, -9500], y: 1.2, t: 0.17, hour: 17.9, sky: 'fair' },
+  { name: 'The road to the fjords', note: 'A river pass between carved peaks', p: [-19700, 360, -23200], y: -1.0, t: 0.02, hour: 17.4, sky: 'fair' },
+  { name: 'Storm in the high valley', note: 'Ridges fading into the rain', p: [-1100, 911, -5600], y: 0.1, t: -0.02, hour: 16, sky: 'storm' }
 ];

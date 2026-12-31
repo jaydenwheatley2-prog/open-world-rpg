@@ -32,7 +32,7 @@ test('terrain meets at chunk borders, and plants are repeatable', () => {
 // The look of the world may change; its geography may not. If you mean to move something, update these two values.
 const hash = x => crypto.createHash('sha256').update(x).digest('hex').slice(0, 16);
 test('land, rivers, roads and settlements have not moved', () => {
-  assert.equal(hash(fs.readFileSync(new URL('../data/world.json', import.meta.url))), '070ccf1665973cb2');
+  assert.equal(hash(fs.readFileSync(new URL('../data/world.json', import.meta.url))), 'd083047e1d2feacf');
   assert.equal(hash(JSON.stringify(settlements.map(e => [e.id, e.x, e.z, e.R]))), '113c008a84ab0b19');
 });
 // The first continent lies unchanged in the middle of the larger map
@@ -41,8 +41,11 @@ test('the heartland is where it always was', async () => {
   assert.deepEqual(data.roads.slice(0, old.roads.length), old.roads); assert.deepEqual(data.rivers.slice(0, old.rivers.length), old.rivers);
   // the only ground that may differ is the bed and banks of roads added since, which lead out to the new lands
   const beside = new Set(), at = v => Math.round((v + HALF) / CELL); for (const r of data.roads.slice(old.roads.length)) for (let i = 1; i < r.length; i++) for (let t = 0; t < 1; t += .25) { const x = at(r[i - 1][0] + (r[i][0] - r[i - 1][0]) * t), z = at(r[i - 1][1] + (r[i][1] - r[i - 1][1]) * t); for (let a = -5; a <= 5; a++) for (let c = -5; c <= 5; c++) beside.add((z + a) * N + x + c); }
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (H[j * n + i] > 8) { land++; const q = (j + o) * N + i + o; if (Math.abs(G[q] - H[j * n + i]) > .06) { moved++; if (!beside.has(q)) stray++; } }
-  assert.ok(land > 7e5); assert.equal(stray, 0, `${stray} points moved away from any new road`); assert.ok(moved < land * .01, `${moved} of ${land} points moved`);
+  // mountains are carved afresh by tools/peaks.js, but never under a town, a road or a river
+  const held = new Set(), spot = (x, z, r) => { const c = Math.ceil(r / CELL); for (let b = -c; b <= c; b++) for (let a = -c; a <= c; a++) if (Math.hypot(a, b) * CELL <= r) held.add((at(z) + b) * N + at(x) + a); };
+  old.roads.forEach(r => r.forEach(p => spot(p[0], p[1], 25))); old.rivers.forEach(r => r.pts.forEach(p => spot(p[0], p[1], 25))); settlements.filter(s => s.k < OLD && s.type !== 'bridge').forEach(s => spot(s.x, s.z, s.R));
+  for (const q of held) { const i = q % N - o, j = (q / N | 0) - o; if (i < 0 || j < 0 || i >= n || j >= n || !(H[j * n + i] > 8)) continue; land++; if (Math.abs(G[q] - H[j * n + i]) > .06) { moved++; if (!beside.has(q)) stray++; } }
+  assert.ok(land > 15000, `${land}`); assert.equal(stray, 0, `${stray} points moved away from any new road`); assert.ok(moved < land * .1, `${moved} of ${land} points moved`);
   const first = settlements.filter(s => s.k < OLD && s.type !== 'bridge'); assert.equal(first.length, 38); assert.equal(hash(JSON.stringify(first.map(e => [e.id, e.x, e.z, e.R]))), '3f1974a7f5f006e1');
 });
 test('every outer land has villages, a landmark and a road to its city', () => {

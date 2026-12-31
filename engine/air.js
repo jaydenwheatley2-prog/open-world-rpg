@@ -25,7 +25,7 @@ float cloudShade(vec3 p){vec2 q=p.xz+uKey.xz/max(uKey.y,.12)*max(1500.-p.y,0.);f
 float mistAt(vec3 p){float low=texture2D(uLow,muv(p.xz)).r;float k=exp(-max(p.y-low,0.)/uMistH);return k*(.35+1.3*texture2D(uNoise,p.xz/1400.+uDrift/2600.).r*texture2D(uNoise,p.xz/420.-uDrift/900.).g*1.6);}
 float skyMist(float y){return 1.-exp(-uMist*mistAt(uEye)*uMistH*3./max(y,.03));}
 vec3 airColor(vec3 d){float s=max(dot(d,uSun),0.);vec3 a=mix(uHor,uGlow,pow(s,5.)*.75);return a+uFlash*.25;}
-vec3 air(vec3 c,vec3 p){vec3 d=p-uEye;float L=length(d);d/=max(L,.001);float y=d.y*L/1500.;float hf=exp(-max(uEye.y,0.)/1500.)*(abs(y)<.001?1.:(1.-exp(-y))/y);vec3 od=vec3(.7,.95,1.35)*L*uDens*hf;vec3 a=airColor(d);c=mix(a,c,exp(-od));
+vec3 air(vec3 c,vec3 p){vec3 d=p-uEye;float L=length(d);d/=max(L,.001);float y=d.y*L/1500.;float hf=exp(-max(uEye.y,0.)/1500.)*(abs(y)<.001?1.:(1.-exp(-y))/y);vec3 od=vec3(.7,.95,1.35)*L*uDens*hf*(1.+.7*smoothstep(1200.,7000.,L)*(1.-uMap));vec3 a=airColor(d);c=mix(a,c,exp(-od));
 if(uMist>.00001&&uMap<.5){float M=min(L,7000.),o=0.;for(int i=0;i<6;i++){float t=(float(i)+.5)/6.;t*=t;o+=mistAt(uEye+d*M*t)*(2.*(float(i)+.5)/36.);}float f=1.-exp(-o*M*uMist);c=mix(c,mix(a,uHor,.5)*1.02,f);}
 return c;}
 float ripple(vec2 p,out vec2 g){g=vec2(0.);float s=0.;for(int k=0;k<2;k++){vec2 q=p*(k==0?1.:1.37)+float(k)*7.3;vec2 c=floor(q),f=fract(q)-.5;float t=uT*1.5+h21(c)*9.;float n=floor(t);vec2 o=(h22(c+n*3.1)-.5)*.5;float r=length(f-o),a=fract(t);float w=sin((r-a*.42)*46.)*exp(-abs(r-a*.42)*26.)*(1.-a);g+=normalize(f-o+.0001)*w;s+=abs(w);}return s;}
