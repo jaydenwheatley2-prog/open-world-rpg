@@ -10,6 +10,8 @@ The map is 32 × 32 km with about 478 km² of land, ten regions, ten cities, 22 
 |---|---|
 | ![Meadow](docs/meadow.jpg) | ![Frostspire valley](docs/valley.jpg) |
 | ![River](docs/river.jpg) | ![Storm](docs/storm.jpg) |
+| ![Aldermoor at nightfall](docs/street.jpg) | ![Inside a tavern](docs/tavern.jpg) |
+| ![Port Coralis](docs/coralis.jpg) | ![Hanamori](docs/hanamori.jpg) |
 
 ## Run it
 
@@ -22,8 +24,9 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 ## Controls
 
 - **Map:** click a city or any spot to go there, drag to move, scroll to zoom, right-drag to turn.
-- **In the world:** drag to look, WASD to move, Shift to go faster, Space up or jump, C down, F to walk or fly, M for the map.
-- **Scenes tab:** 23 ready-made views, each with its own hour and weather.
+- **In the world:** drag to look, WASD to move, Shift to go faster, Space up or jump, C down, F to walk or fly, M for the map. On foot, walls stop you, open doors let you in, and stairs and ladders take you up.
+- **Sound button:** taverns, smithies, markets, water, wind and rain. It starts silent.
+- **Scenes tab:** 31 ready-made views, each with its own hour and weather.
 - **Sky and detail tab:** weather, night of the moon, whether time passes, and Low, Medium or High detail. Use Low if it runs slowly.
 
 ## Files
@@ -36,6 +39,12 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `cities.js` | Cities, villages, bridges and landmarks |
 | `scenes.js` | The ready-made views |
 | `main.js` | Start-up, movement and the interface |
+| `town/plan.js` | Lays out each settlement: streets, paths, squares, shops, gardens, lamps |
+| `town/houses.js`, `furniture.js`, `kit.js` | Builds each house, its roof, windows and furnished rooms |
+| `town/props.js` | Stalls, carts, wells, fences, boats and about 100 other things |
+| `town/work.js`, `eased.js` | Runs that in the background; small shifts that stop houses overlapping |
+| `engine/town.js` | Draws the town you are near, and handles walls, floors and stairs |
+| `engine/sound.js` | Sounds, made in the browser with no audio files |
 | `engine/air.js` | Weather, sunlight, moonlight, haze and mist, shared by everything |
 | `engine/sky.js` | Sky, clouds, stars, moon and lightning bolts |
 | `engine/ground.js` | Ground materials, snow, puddles, mountain shadows |
@@ -54,7 +63,10 @@ Sources and licences of the textures and models are in `CREDITS.md`.
 
 ## Known limits
 
-- You can walk through walls, and buildings have no interiors.
+- Rooms are furnished, but there are no people or animals yet.
+- Detailed houses and rooms load as you get close; the rest of a town is drawn more simply.
+- Doors do not swing. Most shops and about a third of homes stand open; the rest stay shut.
+- Castles, walls and other great buildings are detailed outside only in part, and most cannot be explored inside.
 - City sizes on the map are exaggerated up to about three times so they can be seen.
 - Speed has not been measured on a real graphics card. Detail drops by itself if frames are slow.
 - Water reflects the sky and nearby shapes on screen, not things outside the view.
