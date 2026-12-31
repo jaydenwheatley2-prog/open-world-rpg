@@ -42,6 +42,7 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `town/plan.js` | Lays out each settlement: streets, paths, squares, shops, gardens, lamps |
 | `town/houses.js`, `furniture.js`, `kit.js` | Builds each house, its roof, windows and furnished rooms |
 | `town/props.js` | Stalls, carts, wells, fences, boats and about 100 other things |
+| `town/block.js` | Joins neighbouring houses into one light piece, so a whole town can be drawn at once |
 | `town/work.js`, `eased.js` | Runs that in the background; small shifts that stop houses overlapping |
 | `engine/town.js` | Draws the town you are near, and handles walls, floors and stairs |
 | `engine/sound.js` | Sounds, made in the browser with no audio files |
@@ -64,7 +65,8 @@ Sources and licences of the textures and models are in `CREDITS.md`.
 ## Known limits
 
 - Rooms are furnished, but there are no people or animals yet.
-- Detailed houses and rooms load as you get close; the rest of a town is drawn more simply.
+- A town is built while the travel curtain is closed. On High you then see detailed houses out to 480 m, on Medium 270 m and on Low 130 m; beyond that they are drawn as plain shapes. Rooms and single roof tiles are drawn only nearby, but are ready before you reach them.
+- Arriving in a big city takes longer than arriving in a village. The curtain opens after 20 seconds at most, even if a slow computer is still building.
 - Doors do not swing. Most shops and about a third of homes stand open; the rest stay shut.
 - Castles, walls and other great buildings are detailed outside only in part, and most cannot be explored inside.
 - City sizes on the map are exaggerated up to about three times so they can be seen.
