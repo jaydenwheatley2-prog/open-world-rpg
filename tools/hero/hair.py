@@ -31,15 +31,22 @@ class Style:
     def spot(s, a, y):
         r = RAD + s.vol; k = np.sqrt(max(1 - max((y - MID[1]) / r[1], 0) ** 2, 0)); return MID + [np.sin(a * D) * r[0] * k, y - MID[1], np.cos(a * D) * r[2] * k]
 
-    def lock(s, root, tip, w, mid=(), lift=0., flick=0., thick=.30, sway=.05, fat=.45, rise=-.010, turn=0., fine=1.6):
+    def lock(s, root, tip, w, mid=(), lift=0., flick=0., thick=.30, sway=.05, fat=.45, rise=-.010, turn=0., fine=1.6, wave=None, curl=0., steps=S, face=0.):
         """root and tip = (heading, height); mid = places passed on the way; lift = over the general surface; flick = outwards at the tip;
-        w = half width; fat = where along it the taper begins; rise = depth of the root below the surface; turn = degrees the tip curls sideways; fine = nearer 1 for thinner ends."""
+        w = half width; fat = where along it the taper begins; rise = depth of the root below the surface; turn = degrees the tip curls sideways; fine = nearer 1 for thinner ends;
+        wave = (size, how many, where it starts) of the bends down its length; curl = how far the end hooks towards the face (+ on the hero's left, - on the right);
+        face = how much the flat of it turns to the front on its way down."""
+        S = steps
         P = [s.spot(*root)] + [s.spot(*m) for m in mid] + [s.spot(*tip)]; P = np.array(P); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; d /= d[-1]; t = np.linspace(0, 1, S)
         if len(P) > 2: from scipy.interpolate import PchipInterpolator as C; X = C(d, P)(t)
         else: X = P[0] + (P[1] - P[0]) * t[:, None]
         if turn: k = t ** 3 * turn * D; q = X - MID; X = MID + np.stack([q[:, 0] * np.cos(k) + q[:, 2] * np.sin(k), q[:, 1], q[:, 2] * np.cos(k) - q[:, 0] * np.sin(k)], 1)
         up = rise * (1 - step(t, 0, .34)) + lift * step(t, 0, .34) + flick * np.clip((t - .5) / .5, 0, 1) ** 1.7; X, N = s.onto(X, up)
         for _ in range(2): X[1:-1] = .5 * X[1:-1] + .25 * (X[2:] + X[:-2])
+        if face: k = (face * step(t, .22, .52))[:, None]; N = N * (1 - k) + np.array([np.sign(P[-1][0]) * .30, 0, 1.]) * k; N /= np.linalg.norm(N, axis=1, keepdims=True)
+        if wave or curl:
+            T = np.gradient(X, axis=0); B = np.cross(T, N); B /= np.maximum(np.linalg.norm(B, axis=1, keepdims=True), 1e-9); (am, cy, ph), hook = wave or (0, 0, 0), step(t, .74, 1.0) ** 1.4; g_ = step(t, .22, .80) * (.55 + .45 * t); k = 2 * np.pi * (cy * t + ph)
+            X = X + B * (am * g_ * np.sin(k) + curl * hook)[:, None] + N * (am * .30 * g_ * (1 + np.cos(k)))[:, None]; X[:, 1] += abs(curl) * .55 * step(t, .86, 1.) ** 1.5
         if s.cloth is not None:
             W_ = world(X); dist, k = s.cloth[0].query(W_, 5); cn = s.cloth[2][k].mean(1); cn /= np.linalg.norm(cn, axis=1, keepdims=True); hh = ((W_ - s.cloth[1][k].mean(1)) * cn).sum(1); push = np.where(dist[:, 0] < .09, np.maximum(0, .016 + .012 * GIRL + .058 * np.clip((NECK_Y + .03 - W_[:, 1]) / .08, 0, 1) * (W_[:, 2] < O[2] - .02) + w * SIZE * .5 - hh), 0)
             if push.max() > 0:                                                         # ease outwards well before the collar, and stay out
@@ -62,7 +69,7 @@ class Style:
         s.caps.append(np.array(V))
 
     def mesh(s):
-        P_, W_, N_, S_, A_, I_ = [], [], [], [], [], []; t = np.linspace(0, 1, S); th = np.arange(K) / K * 2 * np.pi
+        P_, W_, N_, S_, A_, I_ = [], [], [], [], [], []; th = np.arange(K) / K * 2 * np.pi
         def add(q, f, nn, A, blend):
             vol = q - (MID + [0, -.01, 0]); vol[:, 1] = np.where(q[:, 1] < 0, vol[:, 1] * .25, vol[:, 1]); vol /= np.linalg.norm(vol, axis=1, keepdims=True); soft = vol * (1 - blend[:, None]) + nn * blend[:, None]; soft /= np.linalg.norm(soft, axis=1, keepdims=True)
             wp = world(full(q)); f = f + sum(map(len, P_)); P_.append(wp); N_.append(soft); S_.append(nn); I_.append(f); A_.append(A)
@@ -73,6 +80,7 @@ class Style:
             if (nn * (q - MID)).sum() < 0: f = f[:, ::-1]; nn = -nn
             nn[:72] = [0, 1, 0]; add(q, f, nn, np.tile([-1., 0, 0, 0], (len(q), 1)), np.full(len(q), .35))
         for X, N, w, thick, sway, tint, fat, fine in s.L:
+            S = len(X); t = np.linspace(0, 1, S)
             T = np.gradient(X, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); B = np.cross(T, N); B /= np.maximum(np.linalg.norm(B, axis=1, keepdims=True), 1e-9); U = np.cross(B, T)
             wide = w * np.minimum(1, .40 + .60 * np.sin(np.pi / 2 * np.minimum(1, t / fat))) * np.clip(1 - np.clip((t - fat) / (1 - fat), 0, 1) ** fine, 0, 1); wide[-1] = 1e-4; hi = np.maximum(wide * thick, 1e-4)
             c, z = np.cos(th), np.sin(th); z = np.where(z > 0, np.abs(z) ** .85, -.45 * np.abs(z)); bow = -(c ** 2) * .5
@@ -147,19 +155,28 @@ def curtain(cloth, seed):
 
 
 def long(cloth, seed):
-    """Girl, reference 4: straight and smooth, parted to one side; wispy fringe, long strands before the ears, a fall down the back."""
+    """Girl, reference 4: smooth on top, parted to one side; wispy fringe, wavy ribbons over the shoulders and down the back, curling at the ends."""
     s = Style(cloth, seed, .0195, .56, (.022, .058, .010, -.030)); j = lambda k: s.r.normal() * k; P = (24, .108)
     s.cap(lambda a: np.interp(abs(a), [0, 40, 80, 180], [.060, .052, .020, .000])); under(s, lambda a: -.10 if abs(a) > 100 else -.03, n=26)
-    fall = lambda a: 180 + (a - 180) * .46                                            # the back gathers behind the shoulders
-    for a in np.linspace(98, 262, 12): s.lock((a, .07), (fall(a), -.20 + .04 * abs(a - 180) / 80 + j(.010)), .0235, mid=[(a, .01), (180 + (a - 180) * .62, -.075)], lift=-.007, thick=.2, sway=.16, fat=.60, flick=.004, fine=1.3)
-    for a in np.linspace(90, 270, 10): s.lock((a, .108), (fall(a), -.31 + .05 * abs(a - 180) / 80 + j(.014)), .0290, mid=[(a, .03), (180 + (a - 180) * .64, -.075)], lift=.000, thick=.17, sway=.16, fat=.62, flick=.004, fine=1.3)
-    for a, t in ((132, -.20), (166, -.25), (205, -.24), (236, -.19)): s.lock((a, .108), (fall(a), t), .0140, mid=[(a, .03), (180 + (a - 180) * .64, -.075)], lift=.0025, thick=.2, sway=.14, fat=.5, fine=1.2)
+    fall = lambda a, k=.50: 180 + (a - 180) * k                                       # the back gathers a little behind the shoulders
+    # the back: three layers of wavy locks whose bends run together, each ending in its own soft curl
+    for n, lo, y, w, l, f in ((11, 98, -.285, .0230, -.008, .50), (10, 92, -.335, .0265, .000, .50), (7, 112, -.300, .0170, .0035, .48)):
+        for i, a in enumerate(np.linspace(lo, 360 - lo, n)): s.lock((a, .108 if l > -.005 else .07), (fall(a, f), y + .045 * abs(a - 180) / 80 + j(.018)), w * (1 + j(.10)), mid=[(a, .03), (fall(a, .70), -.080), (fall(a, .56), -.190)], lift=l, thick=.19, sway=.17, fat=.66, flick=.010 + j(.006), fine=1.7, wave=(.0165, 1.3, .10 + (a - 180) * .0022 + j(.05)), curl=(.026 + j(.006)) * (1 if i % 3 else -1) * (1 if a < 180 else -1), steps=34)
+    # the front: ribbons that fall before the shoulders, swell outwards and curl back in
     for g in (1, -1):
-        s.lock((g * 78, .108), (g * 56, -.285), .0215, mid=[(g * 78, .02), (g * 66, -.08), (g * 60, -.18)], lift=.001, thick=.2, sway=.12, fat=.6, fine=1.3, flick=.006, turn=g * 8); s.lock((g * 68, .105), (g * 47, -.255), .0150, mid=[(g * 67, .02), (g * 58, -.08), (g * 50, -.17)], lift=.000, thick=.24, sway=.10, fat=.45, fine=1.15)
-        s.lock((g * 60, .10), (g * 54, -.120), .0075, mid=[(g * 60, .02)], lift=.001, thick=.26, sway=.08, fat=.4, fine=1.1)
+        q = .06 * (g < 0)
+        for (a0, y0), m, (a1, y1), w, l, am, ph, cu, fl in (
+            ((90, .106), ((92, .01), (88, -.10), (80, -.20)), (74, -.300), .0220, -.002, .0130, .02, .020, .012),
+            ((84, .108), ((85, .01), (80, -.10), (70, -.21)), (63, -.365), .0230, .000, .0120, .10, .028, .006),
+            ((76, .108), ((76, .02), (69, -.09), (59, -.20)), (53, -.335), .0200, .003, .0115, .17, .024, .004),
+            ((69, .105), ((68, .02), (59, -.09), (50, -.19)), (46, -.275), .0115, .005, .0100, .24, .018, .004),
+            ((88, .104), ((90, .00), (88, -.11), (82, -.20)), (76, -.330), .0085, .006, .0110, .10, .020, .010),
+            ((73, .105), ((72, .01), (64, -.09), (55, -.18)), (54, -.300), .0060, .008, .0110, .20, .018, .005)):
+            s.lock((g * a0, y0), (g * a1, y1 + q * .25), w, mid=[(g * a, y) for a, y in m], lift=l, thick=.21, sway=.14, fat=.66, fine=1.7, flick=fl, wave=(am * 1.45 * g, 1.2, ph + q), curl=cu * 1.25 * g, steps=36, face=.85)
+        s.lock((g * 60, .10), (g * 53, -.128), .0070, mid=[(g * 60, .02)], lift=.001, thick=.26, sway=.08, fat=.4, fine=1.2, wave=(.004 * g, .9, .1), curl=.010 * g)
     # fringe: a few long pieces swept over from the parting, with fine ends
-    for a, t, w, m, n in ((-60, -.060, .0135, (-42, .085), 1), (-49, -.016, .0170, (-31, .088), 2), (-36, .002, .0185, (-20, .088), 2), (-22, -.002, .0165, (-9, .088), 2), (-9, .010, .0165, (2, .086), 2), (2, -.003, .0100, (11, .085), 1), (10, .017, .0100, (15, .082), 1)): s.clump(P, (a, t), w, n, 6, .017, mid=[m], lift=.0015, thick=.2, sway=.02, fat=.40, fine=1.2, turn=-5)
-    for a, t, w, m, n in ((38, .010, .0120, (34, .084), 1), (48, -.008, .0165, (42, .088), 2), (60, -.064, .0140, (51, .088), 1)): s.clump(P, (a, t), w, n, 6, .017, mid=[m], lift=.002, thick=.2, sway=.02, fat=.42, fine=1.2, turn=5)
+    for a, t, w, m, n in ((-60, -.066, .0135, (-42, .085), 1), (-49, -.026, .0165, (-31, .088), 3), (-36, .002, .0175, (-20, .088), 3), (-22, .007, .0155, (-9, .088), 3), (-9, -.002, .0155, (2, .086), 3), (2, -.006, .0095, (11, .085), 1), (10, .017, .0100, (15, .082), 1)): s.clump(P, (a, t), w, n, 6, .017, mid=[m], lift=.0015, thick=.2, sway=.02, fat=.46, fine=1.45, turn=-5, wave=(.0035, .8, .55), curl=-.0025)
+    for a, t, w, m, n in ((38, .010, .0120, (34, .084), 1), (48, -.008, .0165, (42, .088), 2), (60, -.064, .0140, (51, .088), 1)): s.clump(P, (a, t), w, n, 6, .017, mid=[m], lift=.002, thick=.2, sway=.02, fat=.46, fine=1.45, turn=5, wave=(.0035, .8, .05), curl=.0025)
     return s
 
 
