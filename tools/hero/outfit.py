@@ -45,7 +45,7 @@ def halve(V, q):
     return V2, np.concatenate([np.stack([q[:, i], E[:, i], C, E[:, i - 1]], 1) for i in range(4)])
 
 
-def cut(faces, clear, smooth, level=1, ease=20):
+def cut(faces, clear, smooth, level=1, ease=20, free=0):
     """A garment piece from some of the body's faces. clear = how far it stays off the skin (number or function)."""
     q = QUADS[faces]; u, inv = np.unique(q, return_inverse=True); q = inv.reshape(-1, 4); V = np.concatenate([P[u], BN[u], WEIGHT[u]], 1)
     for _ in range(level): V, q = halve(V, q)
@@ -58,6 +58,7 @@ def cut(faces, clear, smooth, level=1, ease=20):
     b = b + fade; c = clear(b) if callable(clear) else np.full(len(b), clear); p = b + n * c[:, None]
     for _ in range(smooth):
         p = .4 * p + .6 * (A @ p); d = ((p - b) * n).sum(1); p += n * np.maximum(0, c - d)[:, None]
+    for i in range(free * 2): p = p + (.55 if i % 2 == 0 else -.565) * (A @ p - p)              # evens out the shape beneath without shrinking
     for _ in range(3): w = .5 * w + .5 * (A @ w)
     return dict(P=p, W=w, q=q, rim=rim, A=A, n=n)
 
@@ -138,7 +139,36 @@ def tube(path, r, bone=None, kind=METAL, colour=BRASS, k=7, W=None, closed=False
     g = loft(R, W=near(R.reshape(-1, 3)) if W is None and bone is None else rigid(R.reshape(-1, 3), bone) if W is None else W, soft=0); add(g, kind, colour, hem=0); PIECES[-1]['e'][:] = .02
 
 
-def build(part):
+def finish(part, name):
+    """Joins the pieces made so far into one mesh, with soft shading baked from how closely they crowd each other."""
+    G = {k: np.concatenate([q[k] for q in PIECES]) for k in ('P', 'W', 'N', 'kind', 'C', 'e', 'tag')}; off = np.cumsum([0] + [len(q['P']) for q in PIECES]); I = np.concatenate([q['I'] + o for q, o in zip(PIECES, off)])
+    ar = np.linalg.norm(np.cross(G['P'][I[:, 1]] - G['P'][I[:, 0]], G['P'][I[:, 2]] - G['P'][I[:, 0]]), axis=1) / 2; cen = G['P'][I].mean(1); tr = cKDTree(cen); occ = np.zeros(len(G['P'])); fnn = np.cross(G['P'][I[:, 1]] - G['P'][I[:, 0]], G['P'][I[:, 2]] - G['P'][I[:, 0]]); fnn /= np.maximum(np.linalg.norm(fnn, axis=1, keepdims=True), 1e-12)
+    for i, nb in enumerate(tr.query_ball_point(G['P'] + G['N'] * .004, .10)):
+        v = cen[nb] - G['P'][i] - G['N'][i] * .004; r2 = (v * v).sum(1) + 1e-6; dd = v / np.sqrt(r2)[:, None]; occ[i] = (ar[nb] * np.maximum(0, dd @ G['N'][i]) * np.abs((dd * fnn[nb]).sum(1)) / (np.pi * r2 + ar[nb])).sum()
+    ao = np.clip(1 - 1.0 * occ, .36, 1)
+    _, same = np.unique(np.round(G['P'] * 2e4).astype(int), axis=0, return_inverse=True); same = same.ravel(); smooth = np.zeros((same.max() + 1, 3)); np.add.at(smooth, same, G['N']); smooth = smooth[same]; smooth /= np.maximum(np.linalg.norm(smooth, axis=1, keepdims=True), 1e-9)
+    part('gear-' + name, 'gear', dict(P=G['P'], W=G['W'], I=I, N=G['N'], S=smooth, C=G['C'], A=np.stack([G['kind'], G['e'], ao, G['tag']], 1)))
+    PIECES.clear(); return G
+
+
+def feet(colour, sole, grow=.017):
+    """A shoe round each foot, with a heeled sole. Returns the outline of each."""
+    out = {}
+    for sg in (1, -1):
+        side = 'L' if sg > 0 else 'R'; a, b = J['foot.' + side], J2['toe2-1.' + side]; f = (b - a) * [1, 0, 1]; f /= np.linalg.norm(f); r = np.cross([0, 1, 0], f)
+        q = P[:13380][(REGION[:13380] >= 8) & (P[:13380, 0] * sg > 0) & (P[:13380, 1] < ANKLE[1] + .006)]; l = (q - a) @ f; lo, hi = l.min() - .006, l.max() + .012; R = []; O = []
+        for u in np.linspace(0, 1, 17):
+            c = lo + (hi - lo) * (.5 - .5 * np.cos(np.pi * u)); near_ = q[np.abs(l - np.clip(c, lo + .022, hi - .03)) < .017]; o = ringed(np.stack([(near_ - a) @ r, near_[:, 1]], 1), 22, grow - .009 * u); e_ = min((c - lo) / .03, (hi - c) / .05, 1); k = np.sqrt(max(0, 1 - (1 - e_) ** 2)); ce = o.mean(0); toe = (hi - c) < .05
+            o = np.stack([ce[0] + (o[:, 0] - ce[0]) * max(k, .03), np.where(toe, (o[:, 1] - 0) * (.45 + .55 * k), o[:, 1])], 1); o[:, 1] = np.maximum(o[:, 1], 0); R.append(a * [1, 0, 1] + o[:, :1] * r + o[:, 1:] * [0, 1, 0] + f * c); O.append((ce[0] - (ce[0] - o[:, 0].min()), o[:, 0].max(), c, k))
+        g = loft(np.array(R)[:, ::-1] if sg > 0 else np.array(R)[:, ::-1]); add(g, SUEDE, colour, hem=0); PIECES[-1]['e'][:] = .03
+        # sole with a heel
+        L = [(a * [1, 0, 1] + r * (v[0] - .004) + f * v[2]) for v in O] + [(a * [1, 0, 1] + r * (v[1] + .004) + f * v[2]) for v in O[::-1]]; L = np.array(L); h = np.array([v[2] for v in O] + [v[2] for v in O[::-1]]); heel = h < lo + .075
+        lv = lambda d, gr: (lambda c: c + (L - c) * gr + [0, d, 0])(L.mean(0)); solid(np.array([lv(.012, .99), lv(.009, 1.0), lv(-.006, 1.0), lv(-.008, .98)]), None, SUEDE, sole, W=near(np.concatenate([lv(0, .01)] * 1 + [lv(.012, .99), lv(.009, 1), lv(-.006, 1), lv(-.008, .98)] + [lv(0, .01)])), e=.03)
+        out[sg] = np.array(R)
+    return out
+
+
+def ranger(part):
     x = np.abs(mid[:, 0]); y, z = mid[:, 1], mid[:, 2]; m = abs_(mid)
     fore = (m - ELBOW) @ (WRIST - ELBOW) / np.linalg.norm(WRIST - ELBOW) ** 2                       # 0 at the elbow, 1 at the wrist
     arm = lambda p: ((abs_(p) - ELBOW) @ (WRIST - ELBOW)) / np.linalg.norm(WRIST - ELBOW) ** 2
@@ -162,20 +192,12 @@ def build(part):
     t = cut(np.nonzero(((REG == 7) | (REG == 3) | (REG == 8) | (REG == 2)) & (y < WAIST) & (y > ANKLE[1] + .16))[0], lambda p: .008 + .004 * np.clip(noise(p, 38, 9), -1, 1) * (p[:, 1] < KNEE[1] + .14), 12); add(t, WOOL, BROWN)
 
     # boots
-    BT = KNEE[1] - .075; cloud = [jp]
+    BT = KNEE[1] - .075; cloud = [jp]; shoe = feet(BOOT, DARK * .7)
     low = lambda p: np.clip((p[:, 1] - ANKLE[1] - .012) / .035, 0, 1)
     shaft = cut(np.nonzero((REG >= 8) & (y < BT) & (y > ANKLE[1] - .035))[0], lambda p: .003 + .010 * low(p), 40); shaft['P'] += shaft['n'] * (.0028 * low(shaft['P']) * noise(shaft['P'], 60, 4) * (shaft['P'][:, 1] < ANKLE[1] + .13))[:, None]; add(shaft, SUEDE, BOOT, hem=.006)
     for sg in (1, -1):
         S = np.array([sg, 1, 1.]); side = 'L' if sg > 0 else 'R'; a, b = J['foot.' + side], J2['toe2-1.' + side]; f = (b - a) * [1, 0, 1]; f /= np.linalg.norm(f); r = np.cross([0, 1, 0], f)
-        q = P[:13380][(REGION[:13380] >= 8) & (P[:13380, 0] * sg > 0) & (P[:13380, 1] < ANKLE[1] + .006)]; l = (q - a) @ f; lo, hi = l.min() - .006, l.max() + .012; R = []; O = []
-        for u in np.linspace(0, 1, 17):
-            c = lo + (hi - lo) * (.5 - .5 * np.cos(np.pi * u)); near_ = q[np.abs(l - np.clip(c, lo + .022, hi - .03)) < .017]; o = ringed(np.stack([(near_ - a) @ r, near_[:, 1]], 1), 22, .017 - .009 * u); e_ = min((c - lo) / .03, (hi - c) / .05, 1); k = np.sqrt(max(0, 1 - (1 - e_) ** 2)); ce = o.mean(0); toe = (hi - c) < .05
-            o = np.stack([ce[0] + (o[:, 0] - ce[0]) * max(k, .03), np.where(toe, (o[:, 1] - 0) * (.45 + .55 * k), o[:, 1])], 1); o[:, 1] = np.maximum(o[:, 1], 0); R.append(a * [1, 0, 1] + o[:, :1] * r + o[:, 1:] * [0, 1, 0] + f * c); O.append((ce[0] - (ce[0] - o[:, 0].min()), o[:, 0].max(), c, k))
-        g = loft(np.array(R)[:, ::-1] if sg > 0 else np.array(R)[:, ::-1]); add(g, SUEDE, BOOT, hem=0); PIECES[-1]['e'][:] = .03
-        # sole with a heel
-        L = [(a * [1, 0, 1] + r * (v[0] - .004) + f * v[2]) for v in O] + [(a * [1, 0, 1] + r * (v[1] + .004) + f * v[2]) for v in O[::-1]]; L = np.array(L); h = np.array([v[2] for v in O] + [v[2] for v in O[::-1]]); heel = h < lo + .075
-        lv = lambda d, gr: (lambda c: c + (L - c) * gr + [0, d, 0])(L.mean(0)); solid(np.array([lv(.012, .99), lv(.009, 1.0), lv(-.006, 1.0), lv(-.008, .98)]), None, SUEDE, DARK * .7, W=near(np.concatenate([lv(0, .01)] * 1 + [lv(.012, .99), lv(.009, 1), lv(-.006, 1), lv(-.008, .98)] + [lv(0, .01)])), e=.03)
-        sc = shaft['P'][shaft['P'][:, 0] * sg > 0]; ax = J['lowerleg01.' + side] - a; ft = np.array(R).reshape(-1, 3); allp = np.concatenate([sc, ft])
+        sc = shaft['P'][shaft['P'][:, 0] * sg > 0]; ax = J['lowerleg01.' + side] - a; ft = shoe[sg].reshape(-1, 3)
         for h_, wd in ((.115, .022), (.215, .022)): st = band(a + ax * h_ / np.linalg.norm(ax), ax, wd, sc, .002, colour=DARK); buckle(st, [sg * .8, 0, .6], .013)
         cuff = band(a + ax * (BT - ANKLE[1] - .032) / ax[1] * 1.0, ax, .062, sc, .004, .007, kind=SUEDE, colour=BOOT * 1.35)
 
@@ -217,14 +239,7 @@ def build(part):
     tube([g0 - d * s_ for s_ in np.linspace(.015, .135, 9)], [.0125, .0135, .0132, .0142, .0135, .0142, .0128, .0128, .012], 'root', LEATHER, DARK * .8, 10); tube([g0 - d * s_ for s_ in (.133, .137, .147, .158, .166, .170)], [.008, .016, .021, .020, .012, .002], 'root', METAL, STEEL, 12)
     for a_, b_ in ((pt([.9, 0, .7]), .03), (pt([.8, 0, -.8]), .22)): e_ = h + d * b_; tube([a_, (a_ + e_) / 2 + [.012, -.01, 0], e_ + w_ * .0], .006, 'root', LEATHER, DARK, 6)
 
-    # everything above goes into one mesh, with soft shading baked from how closely the pieces crowd each other
-    G = {k: np.concatenate([q[k] for q in PIECES]) for k in ('P', 'W', 'N', 'kind', 'C', 'e', 'tag')}; off = np.cumsum([0] + [len(q['P']) for q in PIECES]); I = np.concatenate([q['I'] + o for q, o in zip(PIECES, off)])
-    ar = np.linalg.norm(np.cross(G['P'][I[:, 1]] - G['P'][I[:, 0]], G['P'][I[:, 2]] - G['P'][I[:, 0]]), axis=1) / 2; cen = G['P'][I].mean(1); tr = cKDTree(cen); occ = np.zeros(len(G['P'])); fnn = np.cross(G['P'][I[:, 1]] - G['P'][I[:, 0]], G['P'][I[:, 2]] - G['P'][I[:, 0]]); fnn /= np.maximum(np.linalg.norm(fnn, axis=1, keepdims=True), 1e-12)
-    for i, nb in enumerate(tr.query_ball_point(G['P'] + G['N'] * .004, .10)):
-        v = cen[nb] - G['P'][i] - G['N'][i] * .004; r2 = (v * v).sum(1) + 1e-6; dd = v / np.sqrt(r2)[:, None]; occ[i] = (ar[nb] * np.maximum(0, dd @ G['N'][i]) * np.abs((dd * fnn[nb]).sum(1)) / (np.pi * r2 + ar[nb])).sum()
-    ao = np.clip(1 - 1.0 * occ, .36, 1)
-    _, same = np.unique(np.round(G['P'] * 2e4).astype(int), axis=0, return_inverse=True); same = same.ravel(); smooth = np.zeros((same.max() + 1, 3)); np.add.at(smooth, same, G['N']); smooth = smooth[same]; smooth /= np.maximum(np.linalg.norm(smooth, axis=1, keepdims=True), 1e-9)
-    part('gear', 'gear', dict(P=G['P'], W=G['W'], I=I, N=G['N'], S=smooth, C=G['C'], A=np.stack([G['kind'], G['e'], ao, G['tag']], 1)))
+    G = finish(part, 'ranger')
 
     import hair
     k = (G['P'][:, 1] > NECK[1] - .40) & (G['P'][:, 2] < NECK[2] + .12) & (np.abs(G['P'][:, 0]) < .3) & (G['kind'] != METAL); hair.build(part, (G['P'][k], G['N'][k]))
@@ -234,14 +249,14 @@ def build(part):
     for i in range(M):
         u = i / (M - 1); yy = top + (hemY - top) * u; q = P[:13380][(np.abs(P[:13380, 1] - max(yy, HIP - .02)) < .02) & (np.abs(P[:13380, 0]) < .3) & (REGION[:13380] != 6) & (REGION[:13380] != 5)]; o = ringed(q[:, [2, 0]], K,   .023 + .052 * u); a = np.arange(K) / K * 2 * np.pi; o *= 1 + .035 * u * np.sin(a * 7)[:, None]; R.append(np.stack([o[:, 1], np.full(K, yy), o[:, 0]], 1))
     R = np.array(R); w = np.zeros((K * M, NB)); p = R.reshape(-1, 3); u = np.repeat(np.linspace(0, 1, M), K); sdw = np.clip(.5 + p[:, 0] / .16, 0, 1); leg = .84 * np.clip(u * 1.3, 0, 1); w[:, BONE['root']] = 1 - leg; w[:, BONE['upperleg01.L']] = leg * sdw; w[:, BONE['upperleg01.R']] = leg * (1 - sdw)
-    g = loft(R, W=w, soft=0); part('skirt', 'cloth', dict(P=p, W=w, I=np.concatenate([g['q'][:, [0, 1, 2]], g['q'][:, [0, 2, 3]]])), grid=[K, M, 1])
+    g = loft(R, W=w, soft=0); part('skirt-ranger', 'cloth', dict(P=p, W=w, I=np.concatenate([g['q'][:, [0, 1, 2]], g['q'][:, [0, 2, 3]]])), grid=[K, M, 1])
     C, Rw = 25, 27; bk = cKDTree(mp); pins = []
     for i in range(C):
         s_ = i / (C - 1) * 2 - 1; a = s_ * 1.33; tg = np.array([np.sin(a) * .185, NECK[1] - .050 - .012 * np.cos(a), NECK[2] - .02 - np.cos(a) * .125]); pins.append(mp[bk.query(tg, 5)[1]].mean(0))
     pins = np.array(pins)
     for _ in range(4): pins[1:-1] = .5 * pins[1:-1] + .25 * (pins[2:] + pins[:-2])
     part('pins', 'none', dict(P=pins, W=near(pins), I=np.zeros((0, 3), int))); r3 = lambda v: [round(float(a), 4) for a in v]
-    return dict(colours=dict(cloak=[round(float(v), 4) for v in GREEN], skirt=[round(float(v), 4) for v in HIDE]), cloak=[C, Rw, round(float(pins[C // 2, 1] - .28), 3)], pommel=r3(g0 - d * .15 + [.035, .012, -.052]), scabbard=[r3(h), r3(h + d * .82)])
+    return dict(outfits=dict(ranger=dict(armed=True, cloak=[round(float(v), 4) for v in GREEN], skirt=[round(float(v), 4) for v in HIDE])), cloak=[C, Rw, round(float(pins[C // 2, 1] - .28), 3)], pommel=r3(g0 - d * .15 + [.035, .012, -.052]), scabbard=[r3(h), r3(h + d * .82)])
 
 
 def buckle(b, d, s):

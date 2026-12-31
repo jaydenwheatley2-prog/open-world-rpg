@@ -33,11 +33,13 @@ def skin(name, faces):
 import head
 mid = P[QUADS].mean(1); R = REGION[QUADS].min(1); wrist = JOINT('wrist.L') * np.where(mid[:, :1] > 0, [1, 1, 1], [-1, 1, 1])
 skin('chest', np.nonzero((mid[:, 1] > JOINT('clavicle.L')[1] - .10) & (mid[:, 1] < head.NECK[1] - .005) & (np.abs(mid[:, 0]) < .13) & (R < 5) & (R >= 1))[0])
-skin('hands', np.nonzero((R == 6) | ((R == 5) & (np.linalg.norm(mid - wrist, axis=1) < .07)))[0])
+skin('hands', np.nonzero((R == 6) | ((R == 5) & (np.linalg.norm(mid - wrist, axis=1) < (.07 if GIRL else .30))))[0])
 head.build(part)
 
 import outfit
-extra = outfit.build(part)
+extra = outfit.ranger(part)
+import school
+extra['outfits']['school'] = school.build(part)
 top = json.dumps(dict(bones=[dict(n=n, p=PAR[i], h=[round(float(x), 5) for x in HEADS[i]], t=[round(float(x), 5) for x in TAILS[i]]) for i, n in enumerate(ORDER)], head=head.META, parts=parts, **extra)).encode()
 top += b' ' * (-len(top) % 4)
 # kept as text inside JSON, because some hosts do not serve binary files

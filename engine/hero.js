@@ -11,13 +11,15 @@ const bitmap = async f => createImageBitmap(await (await fetch('textures/' + f))
 async function strip(f, aniso) { const im = await bitmap(f), n = im.width, k = im.height / n, c = document.createElement('canvas'); c.width = n; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const t = new THREE.DataArrayTexture(new Uint8Array(g.getImageData(0, 0, n, im.height).data.buffer), n, n, k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; }
 
 // ---------- looks: change these freely ----------
-/** Hair colours: [lit, shaded, shine] */
-export const HAIRS = { brown: ['#8a5a3c', '#54301f', '#e2b088'], black: ['#3a3d4e', '#1f2030', '#8f9cc8'], silver: ['#d5dae6', '#969dbb', '#ffffff'], peach: ['#f2b488', '#c97f5e', '#fff1e2'], blonde: ['#f0cd7c', '#bd8743', '#fff3c4'], red: ['#c2482f', '#76221f', '#ffa277'], blue: ['#4c7fc4', '#2a4684', '#b5dcff'] };
+/** Hair colours: [lit, shaded, shine], and if wanted a colour for the ends of long hair */
+export const HAIRS = { brown: ['#8a5a3c', '#54301f', '#e2b088'], black: ['#2d2d35', '#15151b', '#5a5e70'], silver: ['#d5dae6', '#969dbb', '#ffffff'], honey: ['#f7bf80', '#cd8a55', '#fff4dc', '#ee8f9e'], peach: ['#f2b488', '#c97f5e', '#fff1e2'], blonde: ['#f0cd7c', '#bd8743', '#fff3c4'], red: ['#c2482f', '#76221f', '#ffa277'], blue: ['#4c7fc4', '#2a4684', '#b5dcff'] };
 /** First style named is the one worn at the start. eyes: [top, bottom] of the iris */
 export const LOOKS = {
-  boy: { styles: { tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted' }, hair: 'black', skin: '#ffcfb2', eyes: ['#1d4a5c', '#63d3c6'], ex: 39, ew: 20.5, up: 13.2, low: 9.8, tilt: 2.6, lash: 3.6, girl: 0, iris: [10.6, 12.6], browY: 19.5, browW: 4.2, noseY: -38, mouthY: -62, mouthW: 12 },
-  girl: { styles: { long: 'Long', bob: 'Short' }, hair: 'peach', skin: '#ffd5bb', eyes: ['#74382f', '#eda48f'], ex: 37.5, ew: 22.5, up: 15.8, low: 13, tilt: 1.6, lash: 5.2, girl: 1, iris: [12.8, 15.6], browY: 27, browW: 1.7, noseY: -29, mouthY: -53, mouthW: 7.5 },
+  boy: { styles: { cropped: 'Cropped', tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted' }, hair: 'black', skin: '#fbc9a2', eyes: ['#2c2e38', '#8f94a4'], ex: 37.5, ew: 20.5, up: 9.6, low: 7.4, tilt: 1.2, lash: 3.4, girl: 0, iris: [8.4, 8.8], browY: 20.5, browW: 4.4, slant: 1.4, noseY: -36, mouthY: -57.5, mouthW: 16 },
+  girl: { styles: { long: 'Long', bob: 'Short' }, hair: 'honey', skin: '#ffd9c2', eyes: ['#7a1b3c', '#f4809f'], ex: 38.5, ew: 21.5, up: 15.6, low: 12.6, tilt: 1.6, lash: 5.4, girl: 1, iris: [12.6, 15.2], browY: 27.5, browW: 1.8, slant: .6, noseY: -25, mouthY: -48.5, mouthW: 11 },
 };
+/** Clothes both can wear; the first is worn at the start. Each is cut in tools/hero. */
+export const OUTFITS = { school: 'School', ranger: 'Ranger' };
 const LINE = '#4a2a2c', rgb = s => new THREE.Color(s), gl = s => { const c = rgb(s); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; }, n1 = v => Number(v).toFixed(3);
 
 // ---------- cel shading ----------
@@ -39,7 +41,7 @@ function materials(tex, K) {
   const skin = cel({}, { key: 'askin' + K.girl }, { key: 'askin' + K.girl, tint: pink, color: `diffuseColor.rgb=${skinC};` }, .06), skinInk = outline({ key: 'askink', begin: 'transformed+=normalize(aS)*uInk*.75;' }, { key: 'askink', color: `diffuseColor.rgb=${gl(LINE)};` });
 
   // ---- the face, drawn in millimetres on the front of the head ----
-  const ink = Object.fromEntries([['uLidL', new THREE.Vector4(0, 0, 0, 0)], ['uLidR', new THREE.Vector4(0, 0, 0, 0)], ['uBrows', new THREE.Vector4()], ['uMouth', new THREE.Vector4()], ['uMore', new THREE.Vector4()], ['uGaze', new THREE.Vector2()], ['uCamL', new V3(0, 0, 3)], ['uHairA', new THREE.Color()], ['uHairB', new THREE.Color()], ['uHairC', new THREE.Color()], ['uFringe', 1], ['uPart', new THREE.Vector4(0, .05, 0, -.03)]].map(([k, v]) => [k, { value: v }]));
+  const ink = Object.fromEntries([['uLidL', new THREE.Vector4(0, 0, 0, 0)], ['uLidR', new THREE.Vector4(0, 0, 0, 0)], ['uBrows', new THREE.Vector4()], ['uMouth', new THREE.Vector4()], ['uMore', new THREE.Vector4()], ['uGaze', new THREE.Vector2()], ['uCamL', new V3(0, 0, 3)], ['uHairA', new THREE.Color()], ['uHairB', new THREE.Color()], ['uHairC', new THREE.Color()], ['uFringe', 1], ['uHairD', new THREE.Color()], ['uPart', new THREE.Vector4(0, .05, 0, -.03)]].map(([k, v]) => [k, { value: v }]));
   const FV = { uniforms: { uMouth: ink.uMouth }, head: 'attribute vec4 aA;attribute vec3 aT;uniform vec4 uMouth;varying vec3 vF;varying vec4 vA;', begin: 'transformed+=vec3(0.,-.0115,-.0035)*aA.x*uMouth.x*(1.-.25*uMouth.w);', end: 'vF=aT;vA=aA;' };
   const face = cel({}, { ...FV, key: 'aface' }, { key: 'aface' + K.girl, uniforms: ink, tint: pink, edge: .0, high: .3, head: `varying vec3 vF;varying vec4 vA;uniform vec4 uLidL,uLidR,uBrows,uMouth,uMore;uniform vec2 uGaze;uniform vec3 uCamL,uHairA,uHairB;uniform float uFringe;float px_;vec3 shine_;
 float on_(float d){return clamp(.5-d/px_,0.,1.);}
@@ -64,14 +66,15 @@ void eye_(inout vec3 c,vec2 p,float s,vec4 lid,vec2 brow){
  float lash=on_(abs(q.y-up-th*.36)-th*.5)*step(.12,th);
  float lo=on_(abs(q.y-low+.35)-${n1(K.girl ? .8 : .5)}*smoothstep(-.25,.5,u)*(1.-smoothstep(.9,1.04,u)))*step(-.2,u)*step(u,1.)*(1.-smoothstep(.5,.9,shut));
  float cr=on_(abs(q.y-mix(up,base+open,.55)-th*.8-${n1(K.girl ? 3.4 : 2.8)}-.8*u)-.42*smoothstep(-.75,-.2,u)*(1.-smoothstep(.75,1.08,u)))*step(-.75,u)*step(u,1.08)*.75;
+ ${K.girl ? 'float dn=low-q.y;for(int i=0;i<3;i++){float ux=.40+float(i)*.21;lo=max(lo,on_(abs(q.x-ux*' + n1(K.ew) + '-dn*.45)-.42*(1.-dn/4.))*on_(-dn)*on_(dn-3.4)*(1.-smoothstep(.3,.7,shut)));}' : 'for(int i=0;i<2;i++){float yy=low-3.4-float(i)*2.1-um*1.2,x0=float(i)*.18;lo=max(lo,on_(abs(q.y-yy)-.30)*step(abs(u-.12-x0),.42-float(i)*.12)*.55);}if(s<0.)lo=max(lo,on_(length(q-vec2(13.,-19.))-.85));'}
  c=mix(c,dark,max(lash,max(lo,cr*.8)));
- float bu=(u+.02)/1.08,by=${n1(K.browY)}+brow.x*5.2+(${n1(K.girl ? .8 : 4.2)}+brow.y*4.6)*bu+${n1(K.girl ? 2.6 : 1.3)}*(1.-bu*bu)*(1.-.5*abs(brow.y)),bt=${n1(K.browW)}*smoothstep(-1.,-.80,bu)*pow(max(0.,1.-smoothstep(-.6,1.05,bu)),.55);
+ float bu=(u+.02)/1.08,by=${n1(K.browY)}+brow.x*5.2+(${n1(K.slant)}+brow.y*4.6)*bu+${n1(K.girl ? 2.6 : 1.3)}*(1.-bu*bu)*(1.-.5*abs(brow.y)),bt=${n1(K.browW)}*smoothstep(-1.,-.80,bu)*pow(max(0.,1.-smoothstep(-.6,1.05,bu)),.55);
  c=mix(c,uHairB*.22+vec3(.02,.01,.01),on_(abs(q.y-by)-bt*.5)*step(.1,bt)*step(abs(bu),1.05));}` , color: `diffuseColor.rgb=${skinC};px_=1.;shine_=vec3(0.);if(vF.x>-5.){vec2 p=vF.xy*1000.;px_=max(length(vec2(dFdx(p.x),dFdy(p.x))),length(vec2(dFdx(p.y),dFdy(p.y))))*1.15+1e-4;vec3 c=diffuseColor.rgb;float ax=abs(p.x);
 if(vF.z>.012){
- float bl=exp(-pow((ax-43.)/12.,2.)-pow((p.y+21.)/7.,2.));c=mix(c,vec3(1.,.36,.30),bl*(${n1(K.girl ? .16 : .06)}+.34*uMore.z));
+ float bl=exp(-pow((ax-43.)/12.,2.)-pow((p.y+21.)/7.,2.));c=mix(c,vec3(1.,.36,.30),bl*(${n1(K.girl ? .34 : .05)}+.34*uMore.z));
  float ha=0.;for(int i=0;i<3;i++){float hx=ax-37.-float(i)*5.5-(p.y+21.)*.35;ha=max(ha,on_(abs(hx)-.5)*step(abs(p.y+21.),3.2));}c=mix(c,vec3(.80,.22,.18),ha*smoothstep(.3,.6,uMore.z)*.6);
  float zz=${n1(K.girl ? 33 : 26)}+6.*abs(fract(p.x/19.+.5)-.5)*2.+ax*.10;dark_+=2.*on_(zz-p.y)*uFringe;
- ${K.girl ? 'c=mix(c,vec3(.62,.25,.20),on_(length((p-vec2(.4,' + n1(K.noseY - 2.5) + '))/vec2(1.3,.75))-1.)*.8);' : 'float nt=clamp((' + n1(K.noseY + 14) + '-p.y)/15.,0.,1.);c=mix(c,vec3(.86,.44,.36),on_(max(p.x-.2,-3.6*nt-p.x))*step(p.y,' + n1(K.noseY + 14) + ')*on_(' + n1(K.noseY - 1) + '-p.y)*.7);c=mix(c,vec3(.45,.17,.14),on_(max(abs(ax-3.2)-1.5,abs(p.y+' + n1(3.2 - K.noseY) + '-(ax-3.2)*.25)-.45))*.8);'}
+ ${K.girl ? 'c=mix(c,vec3(1.,.52,.40),on_(length((p-vec2(.6,' + n1(K.noseY + 2.5) + '))/vec2(2.6,3.6))-1.)*.55);c=mix(c,vec3(.62,.25,.20),on_(length((p-vec2(.4,' + n1(K.noseY - 2.5) + '))/vec2(1.3,.75))-1.)*.8);' : 'c=mix(c,vec3(.30,.12,.09),on_(abs(p.x-2.2+(p.y+' + n1(-K.noseY) + ')*.55)-.62*(1.-abs(p.y+' + n1(-K.noseY) + ')/3.4))*on_(abs(p.y+' + n1(-K.noseY) + ')-3.)*.85);'}
  float hw=${n1(K.mouthW)}*(1.+uMouth.z)*(1.-.52*uMouth.w),mx=p.x-uMore.y*2.,mv=clamp(mx/hw,-1.,1.),yc=${n1(K.mouthY)}+uMouth.y*${n1(K.girl ? 3.8 : 4.4)}*(mv*mv-.35)+uMore.y*mv*1.9,bow=pow(max(0.,1.-mv*mv),.55),o=uMouth.x;
  float yu=yc+o*bow*mix(1.5,5.,uMouth.w),yl=yc-o*bow*mix(11.5,9.,uMouth.w)*${n1(K.girl ? .85 : 1)};float im=on_(p.y-yu)*on_(yl-p.y)*on_(abs(mx)-hw)*smoothstep(.02,.09,o);
  vec3 m=vec3(.30,.045,.05);m=mix(m,vec3(.86,.26,.24),on_(length((vec2(mx,p.y)-vec2(0.,yl-.5))/vec2(hw*.66,4.6*o+.6))*4.-4.));m=mix(m,vec3(.96),on_(yu-2.6*min(1.,o*2.5)-p.y)*uMore.x);c=mix(c,m,im);
@@ -91,13 +94,15 @@ float tri_(float l,float s){vec3 w=pow(abs(normalize(vRN)),vec3(5.));w/=w.x+w.y+
 if(k==0||k==4)c=mix(c,c*1.45+.01,smoothstep(.0052,.0042,e)*.8);
 float dash=step(.38,fract((vR.x*.7+vR.y+vR.z*.7)*70.));if((tag==1||tag==2)&&k==0)c=mix(c,vec3(.75,.55,.30),smoothstep(.0019,.0012,abs(e-.0115))*dash);
 if(tag==3||tag==4){float w0=tag==4?.030:.020,y=(e-.0035)/(w0-.0035);if(y>0.&&y<1.){float x=tag==4?(vR.x+vR.y)*40.:(vR.x+vR.y*.6+vR.z)*46.;float kn=smoothstep(.20,.14,abs(y-.5-.30*sin(x*3.1416)))+smoothstep(.20,.14,abs(y-.5+.30*sin(x*3.1416))),rim=step(y,.12)+step(.88,y);c=mix(c*.6,vec3(.86,.60,.20),clamp(kn+rim,0.,1.));}}
+if(tag>=5){vec3 an=abs(vRN);float h=tag==6?vR.x:(an.z>an.x?vR.x:vR.z),v=vR.y,w=max(fwidth(h),fwidth(v))+1e-5;vec2 g=abs(fract(vec2(h,v)/vec2(.058,.062)+vec2(.25,.1))-.5)*vec2(.058,.062),g2=abs(fract(vec2(h,v)/vec2(.058,.062)+vec2(.25,.34))-.5)*vec2(.058,.062);vec2 a=1.-smoothstep(.0011,.0011+w,g),b=1.-smoothstep(.0011,.0011+w,g2);c=mix(c,vec3(.80,.86,.88),max(a.x,a.y)*.8);c=mix(c,vec3(.36,.10,.12),max(b.x*float(tag==6),b.y)*.75);
+if(tag==6){float f=fract(vR.x/.0417),fw=fwidth(vR.x/.0417);c*=mix(1.,.62,smoothstep(.72,1.,f)*(1.-smoothstep(.98,1.,f)))*mix(1.,.45,(1.-smoothstep(.03,.03+fw,f)));}}
 dark_+=.55*(1.-smoothstep(.42,.62,vA.z));c*=mix(1.,.62,uWet*step(float(k),2.5));diffuseColor.rgb=c;}`,
     out: '{vec3 r_=reflect(-normalize(vViewPosition),nT_);float s_=smoothstep(.45,.52,r_.y)*(1.-smoothstep(.72,.78,r_.y))*mt_;outgoingLight+=diffuseColor.rgb*s_*(uAmb*1.1+uSunC*.22*lit_+vec3(1.,.7,.4)*uLamp*uHome*.4);}' });
   const gearInk = outline({ key: 'agearink', head: 'attribute vec3 aC;varying vec3 vC_;', begin: 'transformed+=normalize(aS)*uInk*.8;', end: 'vC_=aC;' }, { key: 'agearink', head: 'varying vec3 vC_;', color: `diffuseColor.rgb=mix(vC_*.12,${gl(LINE)}*.35,.4);` });
 
   // ---- hair: two tones, inked strands along each lock and a zigzag ring of shine ----
-  const HU = { uHairA: ink.uHairA, uHairB: ink.uHairB, uHairC: ink.uHairC, uPart: ink.uPart }, HV = { uniforms: { uLag: LAG }, head: 'attribute vec4 aA;uniform vec3 uLag;varying vec4 vA;varying vec3 vR;', begin: SWAYH, end: 'vA=aA;vR=position;' };
-  const hair = cel({}, { ...HV, key: 'ahair' }, { key: 'ahair' + K.girl, uniforms: HU, edge: .16, soft: .03, tint: 'vec3(1.)', head: `varying vec4 vA;varying vec3 vR;uniform vec3 uHairA,uHairB,uHairC;uniform vec4 uPart;float ring_;float h1_(float n){return fract(sin(n*91.7+3.1)*4375.5);}
+  const HU = { uHairA: ink.uHairA, uHairB: ink.uHairB, uHairC: ink.uHairC, uHairD: ink.uHairD, uPart: ink.uPart }, HV = { uniforms: { uLag: LAG }, head: 'attribute vec4 aA;uniform vec3 uLag;varying vec4 vA;varying vec3 vR;', begin: SWAYH, end: 'vA=aA;vR=position;' };
+  const hair = cel({}, { ...HV, key: 'ahair' }, { key: 'ahair' + K.girl, uniforms: HU, edge: .16, soft: .03, tint: 'vec3(1.)', head: `varying vec4 vA;varying vec3 vR;uniform vec3 uHairA,uHairB,uHairC,uHairD;uniform vec4 uPart;float ring_;float h1_(float n){return fract(sin(n*91.7+3.1)*4375.5);}
 float wave_(float u){return .5+.5*sin(u*2.3+sin(u*5.1)*1.3);}`, color: `{float a=vA.z,t=vA.x,s=0.;vec3 h=(vR-vec3(${K.head.map(n1).join()}))/${n1(K.size)};
 // u runs round the head along the parting, so lines of equal u follow the way the hair is combed
 vec2 g=uPart.xy-uPart.zw,o=h.xz-uPart.zw;float k=clamp(dot(o,g)/dot(g,g),0.,1.);vec2 e=o-g*k;float r=length(e),ang=atan(abs(e.x)+1e-5,e.y),u=(ang*1.5-k*2.6)*(e.x<0.?-1.:1.),top=smoothstep(.03,.06,h.y);
@@ -105,7 +110,7 @@ if(t<.0){for(int i=0;i<2;i++){float f=u*(i==0?3.1:4.7)+float(i)*.37,id=floor(f),
  s=max(s,(1.-smoothstep(.0006,.0014,abs(o.x-g.x*k+0.)))*step(.001,k)*step(k,.999)*step(0.,e.x*e.x+1.)*(uPart.x==0.&&${K.girl}==0?.6:1.));}
 else{float w=fwidth(a)+1e-4,c=-.1+vA.y*.8;s=(1.-smoothstep(.0,.030*(1.-t)+w,abs(a-c)))*smoothstep(.30,.50,t)*(1.-smoothstep(.72,.93,t))*clamp(1.3-w*5.,0.,1.);}
 float y=h.y;` + (K.girl ? `float m=wave_(u*1.1),yc=.098-.010*abs(h.x)/.09-.006*m,wd=.0036*smoothstep(.12,.55,m)*(.5+.5*wave_(u*2.7+2.));ring_=(1.-smoothstep(wd*.75,wd,abs(y-yc)))*step(.0002,wd);` : `float m=wave_(u*1.7+.6),z=abs(fract(u*2.9)-.5)*2.,z2=abs(fract(u*4.3+.3)-.5)*2.,lo=.074+.022*z-.010*m,hi=.092-.016*z2+.008*m;ring_=smoothstep(lo,lo+.002,y)*(1.-smoothstep(hi-.002,hi,y))*smoothstep(.42,.5,m);`) + `
-vec3 c=mix(uHairA,uHairB,s*.75);c=mix(c,uHairC,ring_*.62*(1.-s));dark_+=(gl_FrontFacing?0.:3.)+.10*vA.y;diffuseColor.rgb=c*mix(1.,.7,uWet);}`,
+vec3 A_=uHairA;if(vA.w>.09)A_=mix(A_,uHairD,smoothstep(-.155,-.215,h.y+.012*sin(vA.y*9.)));vec3 c=mix(A_,uHairB*A_/max(uHairA,vec3(.02)),s*.75);c=mix(c,uHairC,ring_*.62*(1.-s));dark_+=(gl_FrontFacing?0.:3.)+.10*vA.y;diffuseColor.rgb=c*mix(1.,.7,uWet);}`,
     out: '' }, .35);
   // shaded hair changes hue rather than just going darker
   { const old = hair.onBeforeCompile; hair.onBeforeCompile = s => { old(s); s.fragmentShader = s.fragmentShader.replace('vec3(1.)*(amb_*1.30', 'mix(vec3(1.),uHairB/max(uHairA,vec3(.02)),.72)*1.05*(amb_*1.30'); }; }
@@ -114,7 +119,7 @@ vec3 c=mix(uHairA,uHairB,s*.75);c=mix(c,uHairC,ring_*.62*(1.-s));dark_+=(gl_Fron
 }
 
 /** who: 'boy' or 'girl' */
-export async function makeHero({ q = {}, floorAt = () => 0, who = 'boy', style, colour } = {}) {
+export async function makeHero({ q = {}, floorAt = () => 0, who = 'boy', style, colour, outfit } = {}) {
   const L = LOOKS[who], [buf, cloth] = await Promise.all([fetch(`data/hero-${who}.json`).then(r => { if (!r.ok) throw new Error('hero ' + r.status); return r.json(); }).then(({ hero: t }) => { const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }), strip('hero_cloth.jpg', q.aniso || 4)]);
   const n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), arr = d => { const a = new TYPES[d[2]](buf, n + 4 + d[0], d[1]); return d[3] ? Float32Array.from(a, v => v * d[3]) : a; }, mats = materials({ cloth }, { ...L, head: H.head.at, size: H.head.size });
   const group = new THREE.Group(), bones = H.bones.map(b => { const o = new THREE.Bone(); o.name = b.n; return o; }), B = {}; group.rotation.order = 'YXZ';
@@ -127,17 +132,17 @@ export async function makeHero({ q = {}, floorAt = () => 0, who = 'boy', style, 
 
   const outer = new THREE.Group(); outer.add(group); const gait = makeGait(H, B, group, floorAt), face = makeFace(H, mats.ink), drape = makeDrape(H, parts, B, mats.cloth, group); outer.add(drape.group); outer.visible = false;
   const lag = new V3(), lagV = new V3(), was = new V3(), qi = new THREE.Quaternion(), head = new V3(), t1 = new V3(); let fresh = true;
-  const styles = Object.keys(L.styles); let worn, dyed;
-  const hero = { who, look: L, styles, get style() { return worn; }, get colour() { return dyed; }, group: outer, body: group, B, H, meshes, mats, gait, face, drape, head,
+  const styles = Object.keys(L.styles), outfits = Object.keys(OUTFITS); let worn, dyed, dressed;
+  const hero = { who, look: L, styles, outfits, get outfit() { return dressed; }, get style() { return worn; }, get colour() { return dyed; }, group: outer, body: group, B, H, meshes, mats, gait, face, drape, head,
     /** s: { p feet position, yaw way to face, v velocity, ground on the ground?, look direction the player looks, cam camera position } */
     update(dt, s) { dt = Math.min(dt, .05); HOME.value += ((s.inside ? 1 : 0) - HOME.value) * (fresh ? 1 : 1 - Math.exp(-dt * 4)); outer.position.copy(s.p); gait.update(dt, s, fresh); outer.updateMatrixWorld(true); head.setFromMatrixPosition(B.head.matrixWorld); face.update(dt, s, gait, head, B);
       // the hair trails behind the head's own movement
       t1.copy(head).sub(was); if (fresh || t1.length() > 2) { t1.set(0, 0, 0); lag.set(0, 0, 0); lagV.set(0, 0, 0); } was.copy(head); if (dt > 0) { t1.multiplyScalar(-1 / dt * .015); t1.x += U.uWind.value.x * U.uGust.value * .10; t1.z += U.uWind.value.y * U.uGust.value * .10; t1.y = Math.max(-.12, Math.min(.12, t1.y)); if (t1.length() > .17) t1.setLength(.17); lagV.addScaledVector(t1.sub(lag), dt * 130).multiplyScalar(Math.exp(-dt * 9)); lag.addScaledVector(lagV, dt); }
       const far = s.cam ? s.cam.distanceTo(head) : 2; INK.value = Math.min(.0011 + far * .00055, .006); if (s.cam) face.watch(s.cam, B); const lg = LAG.value; B.head.getWorldQuaternion(qi).invert(); lg.copy(lag).applyQuaternion(qi); drape.update(dt, s, fresh); fresh = false; },
-    /** choose a haircut and a hair colour by name */
-    wear(st, col) { worn = styles.includes(st) ? st : styles[0]; dyed = HAIRS[col] ? col : L.hair; for (const s of styles) { const on = s === worn, P = parts['hair-' + s]; P.mesh.visible = P.line.visible = on; } HAIRS[dyed].forEach((c, i) => mats.ink[['uHairA', 'uHairB', 'uHairC'][i]].value.set(c)); mats.ink.uFringe.value = worn === 'curtain' ? 0 : 1; mats.ink.uPart.value.fromArray(H.head.part[worn]); },
+    /** choose a haircut, a hair colour and clothes by name */
+    wear(st, col, fit = dressed) { dressed = outfits.includes(fit) ? fit : outfits[0]; for (const o of outfits) { const P = parts['gear-' + o]; P.mesh.visible = P.line.visible = o === dressed; } drape.wear(dressed); gait.armed = H.outfits[dressed].armed; worn = styles.includes(st) ? st : styles[0]; dyed = HAIRS[col] ? col : L.hair; for (const s of styles) { const on = s === worn, P = parts['hair-' + s]; P.mesh.visible = P.line.visible = on; } HAIRS[dyed].forEach((c, i) => mats.ink[['uHairA', 'uHairB', 'uHairC', 'uHairD'][i]].value.set(c)); if (!HAIRS[dyed][3]) mats.ink.uHairD.value.set(HAIRS[dyed][0]); mats.ink.uFringe.value = worn === 'curtain' || worn === 'cropped' ? 0 : 1; mats.ink.uPart.value.fromArray(H.head.part[worn]); },
     /** hand the memory back when another hero takes over */
     dispose() { outer.traverse(o => { o.geometry?.dispose(); }); for (const m of [mats.skin, mats.face, mats.gear, mats.hair, ...Object.values(mats.lines)]) m.dispose(); cloth.dispose(); skel.dispose(); },
     /** forget the past after a jump across the world, so cloth and hair do not whip */
     reset() { fresh = true; } };
-  hero.wear(style, colour); return hero; }
+  hero.wear(style, colour, outfit); return hero; }

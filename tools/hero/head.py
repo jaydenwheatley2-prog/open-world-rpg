@@ -6,21 +6,21 @@ from scipy.interpolate import PchipInterpolator as curve
 from base import *
 
 EYE = JOINT('eye.L'); NECK = JOINT('neck01'); COLLAR = NECK[1] + .035
-SIZE = 1.20 if GIRL else 1.19
-O = np.array([0, EYE[1] + (.010 if GIRL else .020), JOINT('head')[2] + .010])        # where the head's own zero sits on the body
+SIZE = 1.25 if GIRL else 1.21
+O = np.array([0, EYE[1] + (.006 if GIRL else .016), JOINT('head')[2] + .010])        # where the head's own zero sits on the body
 world = lambda p: p * SIZE + O
 
-# height: half width seen from the front. Eyes to chin is about .7 of the width of the face, as anime faces are drawn
-WIDE = {-.097: 0, -.0958: .0070, -.092: .0145, -.083: .0262, -.070: .0398, -.055: .0522, -.040: .0612, -.022: .0675, .0: .0708, .03: .0742, .045: .0748, .075: .0690, .095: .0530, .108: .0310, .1135: .0130, .115: 0}
-if GIRL: WIDE = {-.091: 0, -.0898: .0078, -.086: .0162, -.077: .0292, -.063: .0440, -.048: .0565, -.033: .0648, -.016: .0698, .005: .0722, .03: .0742, .045: .0744, .075: .0685, .095: .0530, .108: .0310, .1135: .0130, .115: 0}
+# height: half width seen from the front. Up close the nearer middle of a face looks bigger than its sides, so the cheeks and jaw are kept broad
+WIDE = {-.090: 0, -.0888: .0125, -.086: .0215, -.079: .0345, -.068: .0482, -.056: .0588, -.042: .0668, -.025: .0722, .0: .0755, .03: .0772, .045: .0770, .075: .0705, .095: .0535, .108: .0310, .1135: .0130, .115: 0}
+if GIRL: WIDE = {-.082: 0, -.0808: .0088, -.0772: .0185, -.069: .0325, -.058: .0470, -.046: .0592, -.032: .0686, -.015: .0742, .005: .0762, .03: .0770, .045: .0762, .075: .0695, .095: .0530, .108: .0310, .1135: .0130, .115: 0}
 LOW = min(WIDE)
 # height: how far forward the profile reaches (without the nose), and how far back
-FRONT = {LOW: .062, LOW + .005: .0755, LOW + .015: .0782, LOW + .027: .0772, LOW + .036: .0792, -.036: .0812, -.02: .0805, 0: .0798, .02: .0838, .05: .0862, .075: .0780, .095: .0580, .108: .0320, .115: -.004}
-BACK = {LOW: .054, LOW + .005: .043, LOW + .015: .028, LOW + .028: .008, LOW + .040: -.018, LOW + .051: -.045, -.028: -.066, -.005: -.084, .03: -.097, .06: -.093, .085: -.071, .105: -.036, .115: -.006}
-TIP = -.029 if GIRL else -.038                       # the tip of the nose
+FRONT = {LOW: .062, LOW + .005: .0755, LOW + .015: .0782, LOW + .027: .0772, LOW + .036: .0796, -.034: .0812, -.02: .0805, 0: .0798, .02: .0838, .05: .0862, .075: .0780, .095: .0580, .108: .0320, .115: -.004}
+BACK = {LOW: .054, LOW + .005: .043, LOW + .015: .028, LOW + .028: .008, LOW + .040: -.018, LOW + .048: -.045, -.024: -.066, -.005: -.084, .03: -.097, .06: -.093, .085: -.071, .105: -.036, .115: -.006}
+TIP = -.025 if GIRL else -.036                       # the tip of the nose
 NOSE = {TIP - .017: 0, TIP - .011: .02, TIP - .007: .25, TIP - .003: .92, TIP: 1, TIP + .006: .78, TIP + .018: .38, TIP + .032: .10, TIP + .046: 0}
 NOSE_OUT, NOSE_WIDE = (.0092, .0055) if GIRL else (.0118, .0062)
-JAW_Y = LOW + .040                                   # below this the skin follows the opening mouth
+JAW_Y = LOW + .030                                   # below this the skin follows the opening mouth
 META = {}
 
 
@@ -33,12 +33,19 @@ w_, zf_, zb_, nose_ = f(WIDE), f(FRONT), f(BACK), f(NOSE)
 
 def skull(y, a, detail=True):
     """Points at height y, turned a from straight ahead."""
-    y, a = np.broadcast_arrays(y, a); zf, zb = zf_(y), zb_(y); m = zb + (zf - zb) * np.clip(.42 + (y + .06) * .6, .36, .50); s, c = np.sin(a), np.cos(a); e = 2 / (2.0 + .35 * np.clip((y + .07) / .05, 0, 1) * np.clip((.06 - y) / .03, 0, 1))
+    y, a = np.broadcast_arrays(y, a); zf, zb = zf_(y), zb_(y); m = zb + (zf - zb) * np.clip(.42 + (y + .06) * .6, .36, .50); s, c = np.sin(a), np.cos(a); e = 2 / (2.0 + .75 * np.clip((y + .085) / .04, 0, 1) * np.clip((.06 - y) / .03, 0, 1))
     x = w_(y) * np.sign(s) * np.abs(s) ** e; z = np.where(c > 0, m + (zf - m) * np.abs(c) ** e, m - (m - zb) * np.abs(c))
     if detail:
         front = np.clip(c * 3, 0, 1); z = z + front * NOSE_OUT * nose_(y) * np.exp(-np.abs(x / (NOSE_WIDE * (.75 + .45 * nose_(y)))) ** 1.7)
         z = z - front * .0032 * np.exp(-((np.abs(x) - .036) / .020) ** 2 - ((y + .001) / .013) ** 2) + front * .0012 * np.exp(-(x / .012) ** 2 - ((y - LOW - .022) / .004) ** 2)
     return np.stack([x, y, z], -1)
+
+
+NECK_R = (.045, .046) if GIRL else (.055, .055)
+def neck_ring(y, th, grow=0.):
+    """Points round the neck at height y (in the world), let out by grow."""
+    lo, hi = COLLAR - .05, O[1] - .015; v = (y - lo) / (hi - lo); k = 1 + .30 * np.clip(1 - v * 3.2, 0, 1) ** 2; z = NECK[2] + (O[2] - .012 - NECK[2]) * np.minimum(v * 1.25, 1) + .004
+    return np.stack([np.sin(th) * (NECK_R[0] * k + grow), np.zeros_like(th) + y, z + np.cos(th) * (NECK_R[1] * k + grow)], -1)
 
 
 def grid(R, C, V=None):
@@ -58,16 +65,13 @@ def build(part):
     # ears: a raised rim round a shallow bowl, front edge against the head, back edge standing off
     r = np.array([.0, .2, .4, .55, .66, .76, .86, .94, 1.0]); th = np.arange(36) / 36 * 2 * np.pi; rr, tt = np.meshgrid(r, th, indexing='ij'); size = .93 if GIRL else 1
     lift = np.interp(rr, r, [.0035, .0032, .0040, .0068, .0098, .0112, .0100, .0060, -.004]); v_ = np.cos(tt); h_ = np.sin(tt)                       # v up, h towards the back
-    ey = -.0165 + v_ * rr * .0275 * size; ez = (.0010 + h_ * rr * (.0150 + .0040 * v_) - v_ * rr * .0050) * 1; ex = .0665 + lift + np.clip(h_ * rr + .5, 0, 2) * .0062
+    ey = -.0165 + v_ * rr * .0275 * size; ez = (.0010 + h_ * rr * (.0150 + .0040 * v_) - v_ * rr * .0050) * 1; ex = .0705 + lift + np.clip(h_ * rr + .5, 0, 2) * .0062
     for sg in (1, -1):
         q = np.stack([ex * sg, ey, ez], -1).reshape(-1, 3); i = grid(len(r), 36); m = normals(q, i)
         if (m[:, 0] * sg).sum() < 0: i = i[:, ::-1]; m = -m
         side = m * .35 + [sg * .8, .1, .3]; side /= np.linalg.norm(side, axis=1, keepdims=True); w = np.zeros((len(q), NB)); w[:, BONE['head']] = 1; parts.append((world(q), w, i, side, m, q, np.stack([0 * rr, .7 + 0 * rr, 0 * rr, .5 * (rr < .6)], -1).reshape(-1, 4)))
     # neck: from the collar up into the head
-    K = 40; H = np.linspace(COLLAR - .05, O[1] - .015, 18); th = np.arange(K) / K * 2 * np.pi; rx, rz = (.045, .046) if GIRL else (.053, .054); R = []
-    for j, yy in enumerate(H):
-        v = j / (len(H) - 1); k = 1 + .30 * np.clip(1 - v * 3.2, 0, 1) ** 2; z = NECK[2] + (O[2] - .012 - NECK[2]) * min(v * 1.25, 1) + .004; R.append(np.stack([np.sin(th) * rx * k, np.full(K, yy), z + np.cos(th) * rz * k], 1))
-    p = np.array(R).reshape(-1, 3); I = grid(len(H), K); n = normals(p, I)
+    K = 40; H = np.linspace(COLLAR - .05, O[1] - .015, 18); th = np.arange(K) / K * 2 * np.pi; p = np.array([neck_ring(yy, th) for yy in H]).reshape(-1, 3); I = grid(len(H), K); n = normals(p, I)
     if ((p - p.mean(0)) * [1, 0, 1] * n).sum() < 0: I = I[:, ::-1]; n = -n
     v = np.clip((p[:, 1] - H[0]) / (H[-1] - H[0]), 0, 1); w = np.zeros((len(p), NB)); b = ['neck01', 'neck02', 'neck03', 'head']; at = np.clip(v * 3.6 - .3, 0, 3)
     for j, nme in enumerate(b): w[:, BONE[nme]] = np.clip(1 - np.abs(at - j), 0, 1)

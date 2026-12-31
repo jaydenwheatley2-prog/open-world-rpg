@@ -51,12 +51,30 @@ BODY = np.arange(len(P)) < 13380
 FLOOR = P[BODY, 1].min()
 SCALE = HEIGHT / (P[BODY, 1].max() - FLOOR)
 fit = lambda v: (v - [0, FLOOR, 0]) * SCALE
+def tris(faces):
+    """Triangles and their texture corners for some of the body's four-sided faces."""
+    q, t = QUADS[faces], QUV[faces]
+    return np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), np.concatenate([t[:, [0, 1, 2]], t[:, [0, 2, 3]]])
+
+
+def normals(V, tri):
+    n = np.cross(V[tri[:, 1]] - V[tri[:, 0]], V[tri[:, 2]] - V[tri[:, 0]])
+    o = np.zeros_like(V)
+    for k in range(3):
+        np.add.at(o, tri[:, k], n)
+    return o / np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-12)
+
+
+BN0 = lambda V: normals(V, tris(np.arange(len(QUADS)))[0])
 P = fit(P)
 if GIRL:                                           # clothes are cut from the body: an even chest lets them hang plainly
     _e = np.concatenate([QUADS[:, [i, (i + 1) % 4]] for i in range(4)]); _e = _e[(_e < 13380).all(1)]; _n = np.bincount(_e.ravel(), minlength=len(P))[:, None]; _s = HEIGHT / 1.68
     _k = np.clip((P[:, 1] - 1.02 * _s) / .06, 0, 1) * np.clip((1.36 * _s - P[:, 1]) / .05, 0, 1) * np.clip(P[:, 2] / .04, 0, 1) * np.clip((.17 - np.abs(P[:, 0])) / .03, 0, 1) * (np.arange(len(P)) < 13380)
     for _ in range(130):
         _a = np.zeros_like(P); np.add.at(_a, _e[:, 0], P[_e[:, 1]]); np.add.at(_a, _e[:, 1], P[_e[:, 0]]); P = P + (_a / np.maximum(_n, 1) - P) * (.8 * _k)[:, None]
+    # and no small bumps: the front of the chest becomes one simple curved surface
+    _x, _y = P[:, 0] / .16, (P[:, 1] / _s - 1.19) / .17; _in = (np.arange(len(P)) < 13380) & (np.abs(_x) < 1.05) & (np.abs(_y) < 1.05) & (BN0(P)[:, 2] > .25); _t = np.stack([_x ** i * _y ** j for i in (0, 2, 4) for j in range(4)], 1)
+    _c = np.linalg.lstsq(_t[_in], P[_in, 2], rcond=None)[0]; _w = np.where(_in, np.clip((1.05 - np.abs(_x)) / .35, 0, 1) * np.clip((1.05 - np.abs(_y)) / .3, 0, 1), 0); P[:, 2] += (_t @ _c - P[:, 2]) * _w
 
 # ---- skeleton: drop the face and toe bones, whose work is done by face shapes and one toe joint
 KEEP = {}
@@ -95,19 +113,5 @@ for i in range(len(P)):
     for j in range(B['wOff'][i], B['wOff'][i + 1]):
         WEIGHT[i, _map[B['wBone'][j]]] += B['wVal'][j]
 WEIGHT /= np.maximum(WEIGHT.sum(1, keepdims=True), 1e-9)
-
-def tris(faces):
-    """Triangles and their texture corners for some of the body's four-sided faces."""
-    q, t = QUADS[faces], QUV[faces]
-    return np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), np.concatenate([t[:, [0, 1, 2]], t[:, [0, 2, 3]]])
-
-
-def normals(V, tri):
-    n = np.cross(V[tri[:, 1]] - V[tri[:, 0]], V[tri[:, 2]] - V[tri[:, 0]])
-    o = np.zeros_like(V)
-    for k in range(3):
-        np.add.at(o, tri[:, k], n)
-    return o / np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-12)
-
 
 BN = normals(P, tris(np.arange(len(QUADS)))[0])

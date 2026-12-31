@@ -5,7 +5,7 @@ from base import *
 from head import world, O, SIZE, META
 NECK_Y = JOINT('neck01')[1]
 D = np.pi / 180
-MID, RAD = np.array([0, .020, -.006]), np.array([.0765, .0960, .0930])          # the ball of the skull
+MID, RAD = np.array([0, .020, -.006]), np.array([.0790, .0960, .0930])          # the ball of the skull
 S, K = 20, 10                                                                      # steps along a lock, points round it
 step = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
@@ -100,6 +100,20 @@ def tousled(cloth, seed):
     return s
 
 
+def cropped(cloth, seed):
+    """Boy, references 5 and 6: cut short and close, the forehead bare under a ragged edge, with a few tufts standing on top."""
+    s = Style(None, seed, .0125, .80, (.012, .050, .004, -.030)); j = lambda k: s.r.normal() * k
+    s.cap(lambda a: np.interp(abs(a), [0, 35, 62, 90, 180], [.078, .070, .050, .034, .020]))
+    for a in np.linspace(96, 264, 15): s.lock((a, .06), (a + j(2), -.046 - .012 * (1 - abs(a - 180) / 84) + j(.003)), .0135, lift=-.009, thick=.18, flick=.001, sway=.01)
+    for a in np.linspace(80, 280, 14): s.clump((a, .104), (a + j(3), np.interp(abs(a - 180), [0, 60, 80, 100], [-.028, -.020, .004, .024]) + j(.004)), .0185, 2, 8, .008, lift=-.002, thick=.2, flick=.003, turn=j(8), sway=.015)
+    for a in np.linspace(76, 284, 11): s.clump(TUFT, (a + j(4), np.interp(abs(a - 180), [0, 70, 104], [.030, .038, .052]) + j(.005)), .0185, 2, 10, .010, mid=[(a, .092)], lift=.002, thick=.22, flick=.006, turn=j(14), sway=.02)
+    for g in (1, -1): s.lock((g * 70, .085), (g * 71, -.020), .0110, lift=-.007, thick=.16, sway=.0, fine=1.9, fat=.7); s.clump((g * 58, .098), (g * 63, .022), .0135, 2, 6, .010, lift=-.001, thick=.2, sway=.01)
+    # the ragged edge over the forehead
+    for a, t, w in ((-52, .036, .0125), (-41, .047, .0120), (-31, .044, .0125), (-20, .052, .0120), (-10, .047, .0120), (1, .055, .0110), (11, .050, .0120), (22, .056, .0115), (32, .047, .0125), (43, .049, .0115), (53, .037, .0125)): s.clump((a * .75, .108), (a - 3, t), w, 2, 5, .008, mid=[(a * .95, .086)], lift=.0025, thick=.24, sway=.01, fat=.35, fine=1.3, turn=-7)
+    for a, y, f, k in ((-58, .088, .010, 14), (-34, .104, .012, -12), (-8, .112, .013, 14), (22, .109, .012, -14), (48, .098, .012, 14), (72, .086, .010, -12), (-86, .080, .009, 12), (104, .088, .009, 12)): s.lock((a * .6 + 20, .1115), (a, y), .0120, lift=.003, flick=f, turn=k, sway=.02, fat=.35, fine=1.2, rise=-.004)
+    return s
+
+
 def spiky(cloth, seed):
     """Boy, reference 1: a wild shag. Fringe between the eyes, long ends flying out all round, a tail at the nape."""
     s = Style(cloth, seed, .029, .46, (.000, .040, .000, -.030)); j = lambda k: s.r.normal() * k
@@ -135,8 +149,8 @@ def long(cloth, seed):
     for a in np.linspace(90, 270, 10): s.lock((a, .108), (fall(a), -.31 + .05 * abs(a - 180) / 80 + j(.014)), .0290, mid=[(a, .03), (180 + (a - 180) * .64, -.075)], lift=.000, thick=.17, sway=.16, fat=.62, flick=.004, fine=1.3)
     for a, t in ((132, -.20), (166, -.25), (205, -.24), (236, -.19)): s.lock((a, .108), (fall(a), t), .0140, mid=[(a, .03), (180 + (a - 180) * .64, -.075)], lift=.0025, thick=.2, sway=.14, fat=.5, fine=1.2)
     for g in (1, -1):
-        s.lock((g * 78, .108), (g * 60, -.235), .0175, mid=[(g * 78, .02), (g * 69, -.08)], lift=.001, thick=.2, sway=.12, fat=.5, fine=1.2); s.lock((g * 68, .105), (g * 53, -.20), .0115, mid=[(g * 67, .02), (g * 60, -.08)], lift=.000, thick=.24, sway=.10, fat=.45, fine=1.15)
-        s.lock((g * 60, .10), (g * 52, -.105), .0068, mid=[(g * 59, .02)], lift=.001, thick=.26, sway=.08, fat=.4, fine=1.1)
+        s.lock((g * 78, .108), (g * 56, -.285), .0215, mid=[(g * 78, .02), (g * 66, -.08), (g * 60, -.18)], lift=.001, thick=.2, sway=.12, fat=.6, fine=1.3, flick=.006, turn=g * 8); s.lock((g * 68, .105), (g * 47, -.255), .0150, mid=[(g * 67, .02), (g * 58, -.08), (g * 50, -.17)], lift=.000, thick=.24, sway=.10, fat=.45, fine=1.15)
+        s.lock((g * 60, .10), (g * 54, -.120), .0075, mid=[(g * 60, .02)], lift=.001, thick=.26, sway=.08, fat=.4, fine=1.1)
     # fringe: a few long pieces swept over from the parting, with fine ends
     for a, t, w, m, n in ((-60, -.060, .0135, (-42, .085), 1), (-49, -.016, .0170, (-31, .088), 2), (-36, .002, .0185, (-20, .088), 2), (-22, -.002, .0165, (-9, .088), 2), (-9, .010, .0165, (2, .086), 2), (2, -.003, .0100, (11, .085), 1), (10, .017, .0100, (15, .082), 1)): s.clump(P, (a, t), w, n, 6, .017, mid=[m], lift=.0015, thick=.2, sway=.02, fat=.40, fine=1.2, turn=-5)
     for a, t, w, m, n in ((38, .010, .0120, (34, .084), 1), (48, -.008, .0165, (42, .088), 2), (60, -.064, .0140, (51, .088), 1)): s.clump(P, (a, t), w, n, 6, .017, mid=[m], lift=.002, thick=.2, sway=.02, fat=.42, fine=1.2, turn=5)
@@ -155,7 +169,7 @@ def bob(cloth, seed):
     return s
 
 
-STYLES = {'boy': dict(tousled=tousled, spiky=spiky, curtain=curtain), 'girl': dict(long=long, bob=bob)}[WHO]
+STYLES = {'boy': dict(cropped=cropped, tousled=tousled, spiky=spiky, curtain=curtain), 'girl': dict(long=long, bob=bob)}[WHO]
 
 
 def build(part, cloth):
