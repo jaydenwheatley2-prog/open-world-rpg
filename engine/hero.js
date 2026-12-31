@@ -15,8 +15,8 @@ async function strip(f, aniso) { const im = await bitmap(f), n = im.width, k = i
 export const HAIRS = { brown: ['#8a5a3c', '#54301f', '#e2b088'], black: ['#2d2d35', '#15151b', '#5a5e70'], silver: ['#d5dae6', '#969dbb', '#ffffff'], honey: ['#ffb876', '#cf834c', '#fff6e4', '#ee8292'], peach: ['#f2b488', '#c97f5e', '#fff1e2'], blonde: ['#f0cd7c', '#bd8743', '#fff3c4'], red: ['#c2482f', '#76221f', '#ffa277'], blue: ['#4c7fc4', '#2a4684', '#b5dcff'] };
 /** First style named is the one worn at the start. eyes: [top, bottom] of the iris */
 export const LOOKS = {
-  boy: { styles: { cropped: 'Cropped', tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted' }, hair: 'black', skin: '#fbc9a2', eyes: ['#2b2c33', '#74757c'], ex: 36, ew: 21.5, lid: [5.5, 9.8, .8, 7.4], lash: 4.2, girl: 0, iris: [6.7, 7.4], browY: 29, browW: 4.0, slant: -1, noseY: -38, mouthY: -68, mouthW: 17 },
-  girl: { styles: { long: 'Long', bob: 'Short' }, hair: 'honey', skin: '#ffd9c2', eyes: ['#7a1b3c', '#f4809f'], ex: 43, ew: 22, lid: [3.2, 13, 6.5, 15.2], lash: 4.6, girl: 1, iris: [13.6, 14.8], browY: 34, browW: 1.8, slant: .6, noseY: -26, mouthY: -59, mouthW: 15 },
+  boy: { styles: { cropped: 'Cropped', tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted' }, hair: 'black', skin: '#fbc9a2', eyes: ['#2f2d2c', '#75706b'], ex: 36, ew: 21.5, lid: [5.5, 9.8, .8, 7.4], lash: 3.5, girl: 0, iris: [6.7, 7.4], browY: 29, browW: 3.7, slant: -1, noseY: -38, mouthY: -68, mouthW: 17 },
+  girl: { styles: { long: 'Long', bob: 'Short' }, hair: 'honey', skin: '#ffd9c2', eyes: ['#701434', '#f2688a'], ex: 43, ew: 22, lid: [3.2, 13, 6.5, 15.2], lash: 4.6, girl: 1, iris: [13.6, 14.8], browY: 34, browW: 2.2, slant: .6, noseY: -26, mouthY: -59, mouthW: 15 },
 };
 /** Clothes both can wear; the first is worn at the start. Each is cut in tools/hero. */
 export const OUTFITS = { adventurer: 'Adventurer', ranger: 'Ranger' };
@@ -43,10 +43,10 @@ function materials(tex, K) {
   // ---- the face, drawn in millimetres on the front of the head ----
   const ink = Object.fromEntries([['uLidL', new THREE.Vector4(0, 0, 0, 0)], ['uLidR', new THREE.Vector4(0, 0, 0, 0)], ['uBrows', new THREE.Vector4()], ['uMouth', new THREE.Vector4()], ['uMore', new THREE.Vector4()], ['uGaze', new THREE.Vector2()], ['uCamL', new V3(0, 0, 3)], ['uHairA', new THREE.Color()], ['uHairB', new THREE.Color()], ['uHairC', new THREE.Color()], ['uFringe', 1], ['uHairD', new THREE.Color()], ['uPart', new THREE.Vector4(0, .05, 0, -.03)]].map(([k, v]) => [k, { value: v }]));
   const FV = { uniforms: { uMouth: ink.uMouth }, head: 'attribute vec4 aA;attribute vec3 aT;uniform vec4 uMouth;varying vec3 vF;varying vec4 vA;', begin: 'transformed+=vec3(0.,-.0115,-.0035)*aA.x*uMouth.x*(1.-.25*uMouth.w);', end: 'vF=aT;vA=aA;' };
-  const face = cel({}, { ...FV, key: 'aface' }, { key: 'aface' + K.girl, uniforms: ink, tint: pink, edge: .0, high: .3, head: `varying vec3 vF;varying vec4 vA;uniform vec4 uLidL,uLidR,uBrows,uMouth,uMore;uniform vec2 uGaze;uniform vec3 uCamL,uHairA,uHairB;uniform float uFringe;float px_;vec3 shine_;
+  const faceF = { key: 'aface' + K.girl, uniforms: ink, tint: pink, edge: .0, high: .3, head: `varying vec3 vF;varying vec4 vA;float over_;uniform vec4 uLidL,uLidR,uBrows,uMouth,uMore;uniform vec2 uGaze;uniform vec3 uCamL,uHairA,uHairB;uniform float uFringe;float px_;vec3 shine_;
 float on_(float d){return clamp(.5-d/px_,0.,1.);}
-/** a tapering stroke */
-float hair_(vec2 q,vec2 a,vec2 b,float r){vec2 d=b-a;float t=clamp(dot(q-a,d)/dot(d,d),0.,1.);return on_(length(q-a-d*t)-r*(1.-t)-.12);}
+/** a hair from a to b: r thick at the root, a point at the tip, bowed to its left by bend */
+float hair_(vec2 q,vec2 a,vec2 b,float bend,float r){vec2 d=b-a;float l=length(d);d/=l;q-=a;float x=dot(q,d),t=clamp(x/l,0.,1.),y=dot(q,vec2(-d.y,d.x))-bend*4.*t*(1.-t);return on_(length(vec2(x-t*l,y/sqrt(1.+16.*bend*bend*(1.-2.*t)*(1.-2.*t)/(l*l))))-r*pow(1.-t,.8)-.14);}
 /** heights of the upper and lower lid at u, from the inner corner (-1) to the outer (1). The lids end apart in height: the lower one leaves the upper like a bowl */
 vec3 lids_(float u,vec4 lid){float v=min(abs(u),1.),f=1.-v*v,ends=mix(${n1(K.lid[0])},${n1(K.lid[2])},clamp(u*.5+.5,0.,1.)),w=abs(clamp(u,-1.,1.)+.14*f);
  float open=ends+${n1(K.lid[1] - (K.lid[0] + K.lid[2]) / 2)}*(1.-pow(w,2.3))+3.*lid.w*f,deep=${n1(K.lid[3])}*(1.+.12*lid.w)*(1.-.62*lid.y);
@@ -57,21 +57,28 @@ void eye_(inout vec3 c,vec2 p,float s,vec4 lid,vec2 brow){
  float in_=on_(q.y-up)*on_(low-q.y)*on_((abs(u)-1.)*${n1(K.ew)});
  vec3 V=normalize(uCamL-vF);vec2 par=V.xy/max(V.z,.35)*vec2(s,1.)*-2.2;
  vec2 r=vec2(${n1(K.iris[0])},${n1(K.iris[1])})*(1.-.10*max(lid.w,0.)),k=q-vec2(uGaze.x*s*13.,uGaze.y*11.+${n1(K.girl ? -.4 : 1.2)})+par+vec2(1.2,0.);float d=length(k/r);
- vec3 w=mix(vec3(.93,.94,.97),vec3(.60,.62,.76),on_(up-${n1(K.lid[1] * .24)}-q.y));
- float g=clamp(.5-k.y/r.y*.5,0.,1.);vec3 i=mix(${gl(K.eyes[0])},${gl(K.eyes[1])},smoothstep(.30,.95,g));i=mix(i,i*1.35+.03,on_((length((k+vec2(0.,r.y*.42))/(r*vec2(.62,.40)))-1.)*4.)*.6);i=mix(i,${gl(K.eyes[0])}*.30,on_((.40-0.-(.80-length(k/(r*vec2(1.,1.05)))))*6.)*0.);
- i=mix(i,${gl(K.eyes[0])}*.22,on_((.84-d)*r.x));i=mix(i,${gl(K.eyes[0])}*.12,on_((length(k/(r*vec2(${K.girl ? '.30,.34' : '.36,.40'})))-1.)*3.5));i*=mix(1.,.45,on_(up-${n1(K.lid[1] * .28)}-q.y));
+ vec3 w=mix(vec3(1.,.955,.92),vec3(.76,.69,.72),on_(up-${n1(K.lid[1] * .22)}-q.y)*.8);
+ float g=clamp(.5-k.y/r.y*.5,0.,1.);vec3 i=mix(${gl(K.eyes[0])},${gl(K.eyes[1])},smoothstep(.30,.95,g));i=mix(i,i*1.35+.03,on_((length((k+vec2(0.,r.y*.42))/(r*vec2(.62,.40)))-1.)*4.)*.6);
+ i=mix(i,${gl(K.eyes[0])}*${n1(K.girl ? .42 : .75)},smoothstep(${K.girl ? '.80,.95' : '.86,.98'},d));float pu=length((k-vec2(0.,r.y*.04))/r);i=mix(i,${gl(K.eyes[0])}*.16,${K.girl ? '1.-smoothstep(.20,.40,pu)' : 'on_((pu-.17)*r.x)'});i*=mix(1.,.55,on_(up-${n1(K.lid[1] * .28)}-q.y));
  w=mix(w,i,on_((d-1.)*r.x));vec2 e=vec2(k.x*s,k.y);
  ${K.girl ? 'float hl=max(max(on_(length((e-vec2(.24,.44)*r)/vec2(1.,1.1))-r.x*.26),on_(length((e-vec2(-.36,.24)*r)/vec2(1.,1.15))-r.x*.15)),max(on_(length(e-vec2(-.50,-.52)*r)-r.x*.09),on_(length(e-vec2(.56,-.46)*r)-r.x*.10)));' : 'float hl=on_(length(e-vec2(-.36,.34)*r)-r.x*.26);'}w=mix(w,vec3(1.),hl);c=mix(c,w,in_);shine_+=vec3(hl*in_);
  vec3 dark=mix(vec3(.030,.016,.022),uHairB*.25,${n1(K.girl ? .12 : .35)});
- float th=${n1(K.lash)}*mix(${n1(K.girl ? .34 : .62)},1.,smoothstep(-1.,${n1(K.girl ? .5 : -.2)},u))*mix(1.,.72,shut)*smoothstep(${K.girl ? '-1.10,-.80' : '-1.06,-.86'},u)*(1.-smoothstep(${K.girl ? '.95,1.50' : '.55,1.16'},u));
- float lash=on_(abs(q.y-up-th*.36)-th*.5)*step(.12,th);
- ${K.girl ? 'for(int i=0;i<4;i++){float f=float(i),a=.52+f*.17;vec2 o=vec2(a*' + n1(K.ew) + ',lids_(a,lid).x+3.-f*.25);lash=max(lash,hair_(q,o,o+vec2(4.4+f*1.5,mix(4.8-f*1.2,-1.5,shut)),1.35));}' : ''}
- float lo=on_(abs(q.y-low+.35)-${n1(K.girl ? .8 : .5)}*smoothstep(-.25,.5,u)*(1.-smoothstep(.9,1.04,u)))*step(-.2,u)*step(u,1.)*(1.-smoothstep(.5,.9,shut));
- float cr=on_(abs(q.y-mix(up,open,.55)-th*.8-${n1(K.girl ? 2.8 : 3.2)})-.42*smoothstep(-.75,-.2,u)*(1.-smoothstep(.75,1.08,u)))*step(-.75,u)*step(u,1.08)*.75;
- ${K.girl ? 'for(int i=0;i<5;i++){float a=.34+float(i)*.155;vec2 o=vec2(a*' + n1(K.ew) + ',lids_(a,lid).y-1.);lo=max(lo,hair_(q,o,o+vec2(1.2+a*2.6,-3.6+a*2.2),.62)*(1.-smoothstep(.3,.7,shut)));}' : 'for(int i=0;i<2;i++){float yy=low-3.4-float(i)*2.1-um*1.2,x0=float(i)*.18;lo=max(lo,on_(abs(q.y-yy)-.30)*step(abs(u+.34-x0),.40-float(i)*.10)*.8);}if(s<0.)lo=max(lo,on_(length(q-vec2(13.,-19.))-.85));'}
- c=mix(c,dark,max(lash,max(lo,cr*.8)));
- float bu=(u+${n1(K.girl ? .02 : .12)})/${n1(K.girl ? 1.08 : 1.24)},by=${n1(K.browY)}+brow.x*5.2+(${n1(K.slant)}+brow.y*${n1(K.girl ? 4.6 : 7.4)})*bu+${n1(K.girl ? 2.6 : 1.3)}*(1.-bu*bu)*(1.-.5*abs(brow.y)),bt=${n1(K.browW)}*smoothstep(-1.,-.80,bu)*pow(max(0.,1.-smoothstep(-.6,1.05,bu)),.55);
- c=mix(c,uHairB*.22+vec3(.02,.01,.01),on_(abs(q.y-by)-bt*.5)*step(.1,bt)*step(abs(bu),1.05));}` , color: `diffuseColor.rgb=${skinC};px_=1.;shine_=vec3(0.);if(vF.x>-5.){vec2 p=vF.xy*1000.;px_=max(length(vec2(dFdx(p.x),dFdy(p.x))),length(vec2(dFdx(p.y),dFdy(p.y))))*1.15+1e-4;vec3 c=diffuseColor.rgb;float ax=abs(p.x);
+ // the upper lid: one brush stroke, a point at each end
+ float th=${n1(K.lash)}*${K.girl ? 'mix(.30,1.,smoothstep(-.9,.45,u))*smoothstep(-1.12,-.70,u)*(1.-smoothstep(.98,1.42,u))' : 'smoothstep(-1.16,-.25,u)*(1.-smoothstep(.35,1.20,u)*.96)*step(u,1.2)'}*mix(1.,.72,shut);
+ float lash=on_(abs(q.y-up-th*.36)-th*.5)*step(.12,th),lo=0.;
+ ${K.girl ? 'if(q.x>2.){' + [[.38, 2.8, 3.4, -.35, .7], [.58, 5.0, 5.0, -.6, .95], [.77, 7.6, 5.8, -.9, 1.15], [.94, 9.0, 4.8, -1.0, 1.25], [1.04, 10.0, 2.0, -1.0, 1.3], [1.02, 8.5, -1.8, -.6, 1.0]].map(([a, x, y, b, r]) => `{vec2 o=vec2(${n1(a * K.ew)},lids_(${n1(a)},lid).x+${n1(a > 1 ? .6 : 2.4)});lash=max(lash,hair_(q,o,o+vec2(${n1(x)},mix(${n1(y)},${n1(-3.5 + a)},shut)),${n1(b)},${n1(r)}));}`).join('')
+  + 'float ls=1.-smoothstep(.3,.7,shut);' + [[.26, .5, -3.6, .35], [.40, 1.6, -4.5, .5], [.54, 2.6, -3.9, .5], [.84, 4.3, -3.0, .6], [.95, 5.0, -1.5, .6]].map(([a, x, y, b]) => `{vec2 o=vec2(${n1(a * K.ew)},lids_(${n1(a)},lid).y-1.1);lo=max(lo,hair_(q,o,o+vec2(${n1(x)},${n1(y)}),${n1(b)},.42)*ls);}`).join('') + '}' : ''}
+ // the lower lid is only hinted at: a fine line that starts under the iris and breaks off before the corner
+ lo=max(lo,on_(abs(q.y-low+.3)-${K.girl ? '.62*smoothstep(-.50,.10,u)*(1.-smoothstep(.45,.80,u))' : '.42*smoothstep(-.70,-.1,u)*(1.-smoothstep(.40,.66,u))'})*step(${K.girl ? '-.48,u)*step(u,.78' : '-.66,u)*step(u,.64'})*(1.-smoothstep(.5,.9,shut)));
+ ${K.girl ? '' : `lo=max(lo,on_(abs(q.y-low+1.9-(u-.8)*3.)-.40*smoothstep(.50,.72,u)*(1.-smoothstep(.85,1.04,u)))*step(.52,u)*step(u,1.03)*(1.-shut));
+ float y0=lids_(-.2,lid).y;c=mix(c,vec3(.55,.26,.13),.20*exp(-pow((q.x+4.5)/6.,2.)-pow((q.y-y0+3.6)/2.2,2.)));` + [[-9.5, 1.5, -2.6, 1.0], [-10.5, 2.2, -4.2, 1.2], [-7.5, 1.0, -5.7, .9]].map(([a, b, y, s]) => `lo=max(lo,hair_(q,vec2(${n1(a)},y0+${n1(y + s)}),vec2(${n1(b)},y0+${n1(y - s * .4)}),-.2,.34)*.85);`).join('') + 'if(s<0.)lo=max(lo,on_(length(q-vec2(13.,-19.))-.85));'}
+ // the fold above the lid
+ float fy=mix(up,open,.55)+${K.girl ? 'th*.8+2.9+1.2*max(0.,u)' : '7.6-1.5*u*u+(up-open)*.2'},cr=on_(abs(q.y-fy)-${K.girl ? '.46' : '.36'}*${K.girl ? 'smoothstep(-.85,-.1,u)*(1.-smoothstep(.55,.98,u))' : 'smoothstep(-.62,-.2,u)*(1.-smoothstep(.25,.66,u))'})*step(${K.girl ? '-.82,u)*step(u,.96' : '-.60,u)*step(u,.64'});
+ ${K.girl ? 'c=mix(c,vec3(.93,.40,.38),.42*on_(up+th*.8-q.y)*on_(q.y-fy)*smoothstep(.0,.65,u)*(1.-smoothstep(.95,1.15,u)));' : ''}
+ c=mix(c,dark,max(lash,max(lo*.92,cr*.72)));
+ // the brow: ${K.girl ? 'a slim arch, fine at both ends' : 'cut off at a slant near the nose, then a long taper'}
+ float bu=(u+${n1(K.girl ? .02 : .12)})/${n1(K.girl ? 1.10 : 1.26)},by=${n1(K.browY)}+brow.x*5.2+(${n1(K.slant)}+brow.y*${n1(K.girl ? 7.2 : 7.4)})*bu+${n1(K.girl ? 3.6 : 1.7)}*(1.-bu*bu)*(1.-.5*abs(brow.y)),bs=bu+(q.y-by)*${n1(K.girl ? 0 : .035)},bt=${n1(K.browW)}*${K.girl ? 'smoothstep(-1.05,-.25,bs)*pow(max(0.,1.-smoothstep(-.1,1.06,bs)),.6)' : 'smoothstep(-1.03,-.96,bs)*mix(.74,1.,smoothstep(-1.,-.35,bs))*pow(max(0.,1.-smoothstep(-.35,1.08,bs)),.62)'};
+ float brow_=on_(abs(q.y-by)-bt*.5)*step(.1,bt)*step(abs(bu),1.12);over_=max(over_,max(brow_*.8,lash));c=mix(c,uHairB*${n1(K.girl ? .11 : .20)}+vec3(.02,.01,.01),brow_);}` , color: `diffuseColor.rgb=${skinC};px_=1.;over_=0.;shine_=vec3(0.);if(vF.x>-5.){vec2 p=vF.xy*1000.;px_=max(length(vec2(dFdx(p.x),dFdy(p.x))),length(vec2(dFdx(p.y),dFdy(p.y))))*1.15+1e-4;vec3 c=diffuseColor.rgb;float ax=abs(p.x);
 if(vF.z>.012){
  float bl=exp(-pow((ax-43.)/12.,2.)-pow((p.y+21.)/7.,2.));c=mix(c,vec3(1.,.36,.30),bl*(${n1(K.girl ? .34 : .05)}+.34*uMore.z));
  float ha=0.;for(int i=0;i<3;i++){float hx=ax-37.-float(i)*5.5-(p.y+21.)*.35;ha=max(ha,on_(abs(hx)-.5)*step(abs(p.y+21.),3.2));}c=mix(c,vec3(.80,.22,.18),ha*smoothstep(.3,.6,uMore.z)*.6);
@@ -84,8 +91,12 @@ if(vF.z>.012){
  float ll=on_(abs(p.y+${n1((K.girl ? 5 : 6.5) - K.mouthY)}+o*12.)-.42)*on_(abs(p.x)-3.2*(1.-.5*o));c=mix(c,vec3(.66,.28,.23),ll*(1.-smoothstep(.2,.5,o)));
  eye_(c,p,1.,uLidL,uBrows.xy);eye_(c,p,-1.,uLidR,uBrows.zw);}
  // roots: the scalp takes the colour of the hair
- float line_=66.-18.*smoothstep(32.,60.,ax)-58.*smoothstep(.052,.026,vF.z)-46.*smoothstep(-.004,-.034,vF.z);float rt=on_(line_-p.y)*step(.5,vA.y+vA.z*0.);if(vA.z>.5)c=mix(c,uHairB,rt);
- diffuseColor.rgb=c;}dark_+=vA.w*2.;`, out: 'outgoingLight+=shine_*(uAmb*.35+uSunC*.05*lit_);' }, .35);
+ float line_=66.-18.*smoothstep(32.,60.,ax)-58.*smoothstep(.052,.026,vF.z)-46.*smoothstep(-.004,-.034,vF.z);float rt=on_(line_-p.y)*step(.5,vA.y+vA.z*0.);if(vA.z>.5)c=mix(c,mix(uHairA,uHairB,${n1(K.girl ? .3 : 1)}),rt);
+ diffuseColor.rgb=c;}dark_+=vA.w*2.;`, out: 'outgoingLight+=shine_*(uAmb*.35+uSunC*.05*lit_);' };
+  const face = cel({}, { ...FV, key: 'aface' }, faceF, .35);
+  // As in the drawings, brows and lashes also show through hair that hangs in front of them: they are drawn once more, 5 cm nearer in depth only, and fade as the head turns away
+  const over = cel({ transparent: true, depthWrite: false }, { ...FV, key: 'aover' }, { ...faceF, key: 'aover' + K.girl, color: faceF.color + 'dark_=0.;diffuseColor.rgb=mix(vec3(.030,.016,.022),uHairB*.16,.4);diffuseColor.a=over_*.97*smoothstep(.35,.62,normalize(uCamL-vF).z);if(diffuseColor.a<.02)discard;' }, .35);
+  { const old = over.onBeforeCompile; over.onBeforeCompile = s => { old(s); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 n_=projectionMatrix*(mvPosition+vec4(0.,0.,.05,0.));gl_Position.z=n_.z/n_.w*gl_Position.w;}'); }; }
   const faceInk = outline({ ...FV, key: 'afaceink', begin: FV.begin + 'transformed+=normalize(aS)*uInk*.8*aA.y;' }, { key: 'afaceink', head: 'varying vec3 vF;varying vec4 vA;', color: `if(vA.y<.5||(vA.z>.5&&abs(vF.y+.0165)<.038&&abs(vF.z+.002)<.026)||(vA.z<.5&&vF.x*vF.x>.0036&&vF.z>-.006))discard;diffuseColor.rgb=${gl(LINE)};` });
 
   // ---- clothes: flat colour, a breath of texture, crisp stitching and gold trim ----
@@ -116,7 +127,7 @@ vec3 A_=uHairA;if(vA.w>.09)A_=mix(A_,uHairD,smoothstep(-.215,-.300,h.y+.012*sin(
   // shaded hair changes hue rather than just going darker
   { const old = hair.onBeforeCompile; hair.onBeforeCompile = s => { old(s); s.fragmentShader = s.fragmentShader.replace('vec3(1.)*(amb_*1.30', 'mix(vec3(1.),uHairB/max(uHairA,vec3(.02)),.72)*1.05*(amb_*1.30'); }; }
   const hairInk = outline({ ...HV, uniforms: HV.uniforms, key: 'ahairink', begin: SWAYH + 'transformed+=normalize(aS)*uInk*.72*(aA.x<0.?1.:smoothstep(.10,.42,aA.x)*(1.-.5*aA.x));' }, { key: 'ahairink', uniforms: HU, head: 'uniform vec3 uHairA,uHairB;', color: 'diffuseColor.rgb=uHairB*.20;' });
-  return { skin, face, gear, hair, cloth: gear, ink, lines: { skin: skinInk, face: faceInk, gear: gearInk, hair: hairInk } };
+  return { skin, face, over, gear, hair, cloth: gear, ink, lines: { skin: skinInk, face: faceInk, gear: gearInk, hair: hairInk } };
 }
 
 /** who: 'boy' or 'girl' */
@@ -129,7 +140,8 @@ export async function makeHero({ q = {}, floorAt = () => 0, who = 'boy', style, 
   const inks = [];
   for (const p of H.parts) { const P = parts[p.name] = { ...p, pos: arr(p.P) }; for (const k of ['I', 'J', 'W']) P[k] = arr(p[k]); if (p.mat === 'none' || p.mat === 'cloth') continue;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P.pos, 3)); g.setIndex(new THREE.BufferAttribute(P.I, 1)); g.setAttribute('skinIndex', at(p.J, 4)); g.setAttribute('skinWeight', at(p.W, 4, true)); g.setAttribute('normal', at(p.N, 3)); g.setAttribute('aS', at(p.S, 3)); if (p.A) g.setAttribute('aA', at(p.A, 4)); if (p.C) g.setAttribute('aC', at(p.C, 3)); if (p.T) g.setAttribute('aT', at(p.T, 3)); if (p.mat === 'gear') { g.setAttribute('aR', g.attributes.position); g.setAttribute('aRN', g.attributes.normal); }
-    const both = [mats[p.mat], mats.lines[p.mat]].map((m, i) => { const e = new THREE.SkinnedMesh(g, m); group.add(e); e.bind(skel, new THREE.Matrix4()); e.frustumCulled = false; e.receiveShadow = !i; e.castShadow = !i; if (i) inks.push(e); return e; }); meshes[p.name] = P.mesh = both[0]; P.line = both[1]; }
+    const both = [mats[p.mat], mats.lines[p.mat]].map((m, i) => { const e = new THREE.SkinnedMesh(g, m); group.add(e); e.bind(skel, new THREE.Matrix4()); e.frustumCulled = false; e.receiveShadow = !i; e.castShadow = !i; if (i) inks.push(e); return e; }); meshes[p.name] = P.mesh = both[0]; P.line = both[1];
+    if (p.mat === 'face') { const e = new THREE.SkinnedMesh(g, mats.over); group.add(e); e.bind(skel, new THREE.Matrix4()); e.frustumCulled = false; e.renderOrder = 5; } }
 
   const outer = new THREE.Group(); outer.add(group); const gait = makeGait(H, B, group, floorAt), face = makeFace(H, mats.ink), drape = makeDrape(H, parts, B, mats.cloth, group); outer.add(drape.group); outer.visible = false;
   const lag = new V3(), lagV = new V3(), was = new V3(), qi = new THREE.Quaternion(), head = new V3(), t1 = new V3(); let fresh = true;
@@ -143,7 +155,7 @@ export async function makeHero({ q = {}, floorAt = () => 0, who = 'boy', style, 
     /** choose a haircut, a hair colour and clothes by name */
     wear(st, col, fit = dressed) { dressed = outfits.includes(fit) ? fit : outfits[0]; for (const o of outfits) { const P = parts['gear-' + o]; P.mesh.visible = P.line.visible = o === dressed; } drape.wear(dressed); gait.armed = H.outfits[dressed].armed; worn = styles.includes(st) ? st : styles[0]; dyed = HAIRS[col] ? col : L.hair; for (const s of styles) { const on = s === worn, P = parts['hair-' + s]; P.mesh.visible = P.line.visible = on; } HAIRS[dyed].forEach((c, i) => mats.ink[['uHairA', 'uHairB', 'uHairC', 'uHairD'][i]].value.set(c)); if (!HAIRS[dyed][3]) mats.ink.uHairD.value.set(HAIRS[dyed][0]); mats.ink.uFringe.value = worn === 'curtain' || worn === 'cropped' ? 0 : 1; mats.ink.uPart.value.fromArray(H.head.part[worn]); },
     /** hand the memory back when another hero takes over */
-    dispose() { outer.traverse(o => { o.geometry?.dispose(); }); for (const m of [mats.skin, mats.face, mats.gear, mats.hair, ...Object.values(mats.lines)]) m.dispose(); cloth.dispose(); skel.dispose(); },
+    dispose() { outer.traverse(o => { o.geometry?.dispose(); }); for (const m of [mats.skin, mats.face, mats.over, mats.gear, mats.hair, ...Object.values(mats.lines)]) m.dispose(); cloth.dispose(); skel.dispose(); },
     /** forget the past after a jump across the world, so cloth and hair do not whip */
     reset() { fresh = true; } };
   hero.wear(style, colour, outfit); return hero; }
