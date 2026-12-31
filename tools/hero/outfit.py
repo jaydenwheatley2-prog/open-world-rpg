@@ -6,7 +6,9 @@ from base import *
 
 LEATHER, WOOL, LINEN, METAL, SUEDE, TRIM, WOOD = range(7)
 hexa = lambda s: np.array([int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)]) ** 2.2
-GREEN, HIDE, DARK, CREAM, BROWN, STEEL, BRASS, GOLD, BOOT = map(hexa, ('#2f4638', '#6b4326', '#38241a', '#cfc2a4', '#433a31', '#b9bec4', '#b98a45', '#b8924a', '#4a2f1f'))
+# main colours of the two outfits
+PAINT = dict(cloth='#a8324a', leather='#7d4a34', dark='#4a2c2a', shirt='#fff4e2', legs='#4b4450', boot='#6b3d2c', gem='#3fb6a8') if GIRL else dict(cloth='#2f7a58', leather='#96592f', dark='#4b3024', shirt='#fbf0da', legs='#4a4a55', boot='#6e4427', gem='#e8743b')
+GREEN, HIDE, DARK, CREAM, BROWN, BOOT, GEM = (hexa(PAINT[k]) for k in ('cloth', 'leather', 'dark', 'shirt', 'legs', 'boot', 'gem')); STEEL, BRASS, GOLD = map(hexa, ('#c9d2de', '#e0ab4e', '#e0ab4e'))
 mid, REG = P[QUADS].mean(1), REGION[QUADS].min(1)
 J = {n: HEADS[i] for n, i in BONE.items()}; J2 = {n: TAILS[i] for n, i in BONE.items()}
 NECK, WRIST, ELBOW, KNEE, ANKLE, SHOULDER = J['neck01'], J['wrist.L'], J['lowerarm01.L'], J['lowerleg01.L'], J['foot.L'], J['upperarm01.L']
@@ -194,7 +196,7 @@ def build(part):
     # brooch at the throat, held to the mantle's front edge
     fr = mp[(np.abs(mp[:, 0]) < .03) & (mp[:, 2] > NECK[2])]; c = fr[np.argmax(fr[:, 1])] + [0, -.012, .002]; Wc = 'spine01'
     disc = lambda r, d, k=18: np.array([[c + [np.cos(a) * r, np.sin(a) * r * 1.0, d]for a in np.arange(k) / k * 2 * np.pi]])[0]
-    solid(np.array([disc(.021, -.004), disc(.022, .001), disc(.019, .004), disc(.012, .005)]), Wc, METAL, BRASS); solid(np.array([disc(.0105, .003, 10), disc(.010, .007, 10), disc(.006, .010, 10)]), Wc, 7, hexa('#1f6f5c'))
+    solid(np.array([disc(.021, -.004), disc(.022, .001), disc(.019, .004), disc(.012, .005)]), Wc, METAL, BRASS); solid(np.array([disc(.0105, .003, 10), disc(.010, .007, 10), disc(.006, .010, 10)]), Wc, 7, GEM)
 
     # belts
     bw = np.concatenate([jp, t['P'][t['P'][:, 1] > HIP - .02]]); belt = band(np.array([0, WAIST - .055, J['spine05'][2]]), np.array([0, 1., .0]), .048, jp, .004, .005, 48, colour=DARK); buckle(belt, [0, 0, 1], .027)
@@ -221,10 +223,11 @@ def build(part):
     for i, nb in enumerate(tr.query_ball_point(G['P'] + G['N'] * .004, .10)):
         v = cen[nb] - G['P'][i] - G['N'][i] * .004; r2 = (v * v).sum(1) + 1e-6; dd = v / np.sqrt(r2)[:, None]; occ[i] = (ar[nb] * np.maximum(0, dd @ G['N'][i]) * np.abs((dd * fnn[nb]).sum(1)) / (np.pi * r2 + ar[nb])).sum()
     ao = np.clip(1 - 1.0 * occ, .36, 1)
-    part('gear', 'gear', dict(P=G['P'], W=G['W'], I=I, N=G['N'], C=G['C'], A=np.stack([G['kind'], G['e'], ao, G['tag']], 1)))
+    _, same = np.unique(np.round(G['P'] * 2e4).astype(int), axis=0, return_inverse=True); same = same.ravel(); smooth = np.zeros((same.max() + 1, 3)); np.add.at(smooth, same, G['N']); smooth = smooth[same]; smooth /= np.maximum(np.linalg.norm(smooth, axis=1, keepdims=True), 1e-9)
+    part('gear', 'gear', dict(P=G['P'], W=G['W'], I=I, N=G['N'], S=smooth, C=G['C'], A=np.stack([G['kind'], G['e'], ao, G['tag']], 1)))
 
-    from hair import grow
-    k = np.isin(G['tag'], [3]) | ((G['P'][:, 1] > NECK[1] - .06) & (G['kind'] == WOOL)); part('hair', 'hair', grow((G['P'][k], G['N'][k])))
+    import hair
+    k = (G['P'][:, 1] > NECK[1] - .40) & (G['P'][:, 2] < NECK[2] + .12) & (np.abs(G['P'][:, 0]) < .3) & (G['kind'] != METAL); hair.build(part, (G['P'][k], G['N'][k]))
 
     # cloth that is simulated in the game: the jerkin's skirt and the cloak
     K, M = 40, 8; top, hemY = belt['ring'][:, 1].mean() - .012, KNEE[1] + .13; R = []
@@ -238,7 +241,7 @@ def build(part):
     pins = np.array(pins)
     for _ in range(4): pins[1:-1] = .5 * pins[1:-1] + .25 * (pins[2:] + pins[:-2])
     part('pins', 'none', dict(P=pins, W=near(pins), I=np.zeros((0, 3), int))); r3 = lambda v: [round(float(a), 4) for a in v]
-    return dict(cloak=[C, Rw, round(float(pins[C // 2, 1] - .28), 3)], pommel=r3(g0 - d * .15 + [.035, .012, -.052]), scabbard=[r3(h), r3(h + d * .82)])
+    return dict(colours=dict(cloak=[round(float(v), 4) for v in GREEN], skirt=[round(float(v), 4) for v in HIDE]), cloak=[C, Rw, round(float(pins[C // 2, 1] - .28), 3)], pommel=r3(g0 - d * .15 + [.035, .012, -.052]), scabbard=[r3(h), r3(h + d * .82)])
 
 
 def buckle(b, d, s):

@@ -12,7 +12,7 @@ The map is 32 × 32 km with about 478 km² of land, ten regions, ten cities, 22 
 | ![River](docs/river.jpg) | ![Storm](docs/storm.jpg) |
 | ![Aldermoor at nightfall](docs/street.jpg) | ![Inside a tavern](docs/tavern.jpg) |
 | ![Port Coralis](docs/coralis.jpg) | ![Hanamori](docs/hanamori.jpg) |
-| ![The ranger on the road](docs/hero.jpg) | ![Some of his expressions](docs/faces.jpg) |
+| ![The two heroes](docs/hero.jpg) | ![Haircuts and expressions](docs/faces.jpg) |
 
 ## Run it
 
@@ -26,7 +26,7 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 
 - **Map:** click a city or any spot to go there, drag to move, scroll to zoom, right-drag to turn.
 - **In the world:** drag to look, WASD to move, Shift to go faster, Space up, C down, F to walk or fly, M for the map.
-- **On foot** you see your character from behind. Drag to look around him, scroll (or pinch) to bring the camera closer, all the way in for his own eyes. WASD runs, Shift sprints, C strolls, Space jumps. V or the Face button turns the camera to his face, and 1 to 6 play expressions. Walls stop you, open doors let you in, and stairs and ladders take you up.
+- **On foot** you see your character from behind. Drag to look around, scroll (or pinch) to bring the camera closer, all the way in to first person. WASD runs, Shift sprints, C strolls, Space jumps. V or the Face button turns the camera to the face, and 1 to 6 play expressions. G swaps between the boy and the girl, H changes the haircut and J the hair colour; the browser remembers your choice. Walls stop you, open doors let you in, and stairs and ladders take you up.
 - **Sound button:** taverns, smithies, markets, water, wind and rain. It starts silent.
 - **Scenes tab:** 31 ready-made views, each with its own hour and weather.
 - **Sky and detail tab:** weather, night of the moon, whether time passes, and Low, Medium or High detail. Use Low if it runs slowly.
@@ -46,11 +46,11 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `town/props.js` | Stalls, carts, wells, fences, boats and about 100 other things |
 | `town/block.js` | Joins neighbouring houses into one light piece, so a whole town can be drawn at once |
 | `town/work.js`, `eased.js` | Runs that in the background; small shifts that stop houses overlapping |
-| `engine/hero.js` | The hero: loading, skin, hair, eyes, leather and cloth materials |
-| `engine/hero-gait.js` | How he stands, walks, runs, jumps and sets his feet on the ground |
+| `engine/hero.js` | The hero: loading, and the anime look (cel shading, ink outlines, drawn eyes and mouth, hair) |
+| `engine/hero-gait.js` | How the hero stands, walks, runs, jumps and sets their feet on the ground |
 | `engine/hero-face.js` | Expressions, blinking, glances and breath |
 | `engine/hero-drape.js` | The moving cloak and skirt |
-| `tools/hero/` | Builds the hero: body and face, outfit, hair, painted textures |
+| `tools/hero/` | Builds both heroes: body, head, outfit, hair, cloth texture |
 | `engine/town.js` | Draws the town you are near, and handles walls, floors and stairs |
 | `engine/sound.js` | Sounds, made in the browser with no audio files |
 | `engine/air.js` | Weather, sunlight, moonlight, haze and mist, shared by everything |
@@ -71,19 +71,19 @@ After changing region positions, city sizes or land shape in `world.js` or `tool
 
 | To change | Edit | Then |
 |---|---|---|
-| Face shape, build, height | the `SHAPE` sliders in `tools/hero/base.py` | rebuild |
-| Clothes and their colours | `tools/hero/outfit.py` (colours are at the top; the cloak and skirt colours are in `engine/hero-drape.js`) | rebuild |
-| Hairline, length, how it falls | `tools/hero/hair.py` | rebuild and repaint |
-| Hair colour | the two colours in the `hair` material in `engine/hero.js`, and `HAIR` in `hair.py` for the roots | repaint |
-| Skin, stubble, scar, eye colour | `tools/hero/paint.py` | repaint |
+| Hair colours, eye size and colour, skin, brows, mouth size | `HAIRS` and `LOOKS` at the top of `engine/hero.js` | reload |
 | Expressions | `MOODS` in `engine/hero-face.js` | reload |
 | Walk and run | the joint curves at the top of `engine/hero-gait.js` | reload |
+| Haircuts | one short function each in `tools/hero/hair.py`; list a new one in `STYLES` there and in `LOOKS` | rebuild |
+| Head and face shape | the outline tables, `JAW` and `SIZE` in `tools/hero/head.py` | rebuild |
+| Build and height | `SHAPE` and `HEIGHT` in `tools/hero/base.py` | rebuild |
+| Clothes and their colours | `PAINT` and the pieces below it in `tools/hero/outfit.py` | rebuild |
 
-Rebuilding needs Python with numpy, scipy and Pillow, and the `assets` folder of the npm package `ara3d-data` 1.4.0:
+Rebuilding needs Python with numpy and scipy (and Pillow for `paint.py`, which makes the cloth texture), and the `assets` folder of the npm package `ara3d-data` 1.4.0:
 
 ```
-ARA3D=path/to/assets python3 tools/hero/build.py
-ARA3D=path/to/assets python3 tools/hero/paint.py
+WHO=boy ARA3D=path/to/assets python3 tools/hero/build.py
+WHO=girl ARA3D=path/to/assets python3 tools/hero/build.py
 ```
 
 Sources and licences of the textures and models are in `CREDITS.md`.

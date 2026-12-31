@@ -17,12 +17,12 @@ export function makeDrape(H, parts, B, material, body) {
 
   // ---- cloak ----
   const pins = parts.pins, [CC, CR, CL] = H.cloak, cp = i => new V3(pins.pos[i * 3], pins.pos[i * 3 + 1], pins.pos[i * 3 + 2]); let top = 0; const gap = []; for (let i = 1; i < CC; i++) { const d = cp(i).distanceTo(cp(i - 1)); gap.push(d); top += d; }
-  const wide = v => 1 + .95 * v, cloak = sheet(CC, CR, false, [.0225, .058, .036], 1, 4, (u, v) => { const x = (u - .5) * top * wide(v), y = v * CL; return [x, y, min((top * wide(v)) / 2 - Math.abs(x), CL - y), .55 + .45 * min(1, v * 5)]; }), dv = CL / (CR - 1);
+  const wide = v => 1 + .95 * v, cloak = sheet(CC, CR, false, H.colours.cloak, 1, 4, (u, v) => { const x = (u - .5) * top * wide(v), y = v * CL; return [x, y, min((top * wide(v)) / 2 - Math.abs(x), CL - y), .55 + .45 * min(1, v * 5)]; }), dv = CL / (CR - 1);
   for (let j = 0; j < CR; j++) for (let i = 0; i < CC; i++) { const a = j * CC + i, w = wide(j / (CR - 1)); if (i < CC - 1) link(cloak, a, a + 1, gap[i] * w, .9); if (j < CR - 1) link(cloak, a, a + CC, dv, 1); if (i < CC - 1 && j < CR - 1) { const d = hypot(gap[i] * w, dv); link(cloak, a, a + CC + 1, d, .35); link(cloak, a + 1, a + CC, d, .35); } if (i < CC - 2) link(cloak, a, a + 2, (gap[i] + gap[i + 1]) * w, .34); if (i < CC - 4 && j % 2) link(cloak, a, a + 4, (gap[i] + gap[i + 1] + gap[i + 2] + gap[i + 3]) * w * .97, .16); if (j < CR - 2) link(cloak, a, a + 2 * CC, dv * 2, .22); }
   for (let i = 0; i < CC; i++) cloak.pinned[i] = 1;
 
   // ---- skirt of the jerkin ----
-  const sk = parts.skirt, [SC, SR] = sk.grid, sp = i => new V3(sk.pos[i * 3], sk.pos[i * 3 + 1], sk.pos[i * 3 + 2]), len = sp(0).y - sp((SR - 1) * SC).y, skirt = sheet(SC, SR, true, [.147, .058, .019], 0, 1, (u, v) => [u * 1.25, v * len, (1 - v) * len + .001, .6 + .4 * min(1, v * 4)]);
+  const sk = parts.skirt, [SC, SR] = sk.grid, sp = i => new V3(sk.pos[i * 3], sk.pos[i * 3 + 1], sk.pos[i * 3 + 2]), len = sp(0).y - sp((SR - 1) * SC).y, skirt = sheet(SC, SR, true, H.colours.skirt, 0, 1, (u, v) => [u * 1.25, v * len, (1 - v) * len + .001, .6 + .4 * min(1, v * 4)]);
   for (let j = 0; j < SR; j++) for (let i = 0; i < SC; i++) { const a = j * SC + i, b = j * SC + (i + 1) % SC; link(skirt, a, b, sp(a).distanceTo(sp(b)), .8); if (j < SR - 1) { link(skirt, a, a + SC, sp(a).distanceTo(sp(a + SC)), 1); link(skirt, a, b + SC, sp(a).distanceTo(sp(b + SC)), .4); link(skirt, b, a + SC, sp(b).distanceTo(sp(a + SC)), .4); } }
   for (let i = 0; i < SC * 2; i++) skirt.pinned[i] = 1;
 
