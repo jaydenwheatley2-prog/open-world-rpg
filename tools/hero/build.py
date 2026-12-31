@@ -38,8 +38,8 @@ head.build(part)
 
 import outfit
 extra = outfit.ranger(part)
-import school
-extra['outfits']['school'] = school.build(part)
+import adventurer
+extra['outfits']['adventurer'] = adventurer.build(part)
 top = json.dumps(dict(bones=[dict(n=n, p=PAR[i], h=[round(float(x), 5) for x in HEADS[i]], t=[round(float(x), 5) for x in TAILS[i]]) for i, n in enumerate(ORDER)], head=head.META, parts=parts, **extra)).encode()
 top += b' ' * (-len(top) % 4)
 # kept as text inside JSON, because some hosts do not serve binary files

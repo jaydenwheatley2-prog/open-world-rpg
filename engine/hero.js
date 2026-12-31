@@ -19,7 +19,7 @@ export const LOOKS = {
   girl: { styles: { long: 'Long', bob: 'Short' }, hair: 'honey', skin: '#ffd9c2', eyes: ['#7a1b3c', '#f4809f'], ex: 43, ew: 22, up: 15.6, low: 12.6, tilt: 1.6, lash: 5.4, girl: 1, iris: [12.6, 15.2], browY: 34, browW: 1.8, slant: .6, noseY: -26, mouthY: -59, mouthW: 15 },
 };
 /** Clothes both can wear; the first is worn at the start. Each is cut in tools/hero. */
-export const OUTFITS = { school: 'School', ranger: 'Ranger' };
+export const OUTFITS = { adventurer: 'Adventurer', ranger: 'Ranger' };
 const LINE = '#4a2a2c', rgb = s => new THREE.Color(s), gl = s => { const c = rgb(s); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; }, n1 = v => Number(v).toFixed(3);
 
 // ---------- cel shading ----------
@@ -94,8 +94,7 @@ float tri_(float l,float s){vec3 w=pow(abs(normalize(vRN)),vec3(5.));w/=w.x+w.y+
 if(k==0||k==4)c=mix(c,c*1.45+.01,smoothstep(.0052,.0042,e)*.8);
 float dash=step(.38,fract((vR.x*.7+vR.y+vR.z*.7)*70.));if((tag==1||tag==2)&&k==0)c=mix(c,vec3(.75,.55,.30),smoothstep(.0019,.0012,abs(e-.0115))*dash);
 if(tag==3||tag==4){float w0=tag==4?.030:.020,y=(e-.0035)/(w0-.0035);if(y>0.&&y<1.){float x=tag==4?(vR.x+vR.y)*40.:(vR.x+vR.y*.6+vR.z)*46.;float kn=smoothstep(.20,.14,abs(y-.5-.30*sin(x*3.1416)))+smoothstep(.20,.14,abs(y-.5+.30*sin(x*3.1416))),rim=step(y,.12)+step(.88,y);c=mix(c*.6,vec3(.86,.60,.20),clamp(kn+rim,0.,1.));}}
-if(tag>=5){vec3 an=abs(vRN);float h=tag==6?vR.x:(an.z>an.x?vR.x:vR.z),v=vR.y,w=max(fwidth(h),fwidth(v))+1e-5;vec2 g=abs(fract(vec2(h,v)/vec2(.058,.062)+vec2(.25,.1))-.5)*vec2(.058,.062),g2=abs(fract(vec2(h,v)/vec2(.058,.062)+vec2(.25,.34))-.5)*vec2(.058,.062);vec2 a=1.-smoothstep(.0011,.0011+w,g),b=1.-smoothstep(.0011,.0011+w,g2);c=mix(c,vec3(.80,.86,.88),max(a.x,a.y)*.8);c=mix(c,vec3(.36,.10,.12),max(b.x*float(tag==6),b.y)*.75);
-if(tag==6){float f=fract(vR.x/.0417),fw=fwidth(vR.x/.0417);c*=mix(1.,.62,smoothstep(.72,1.,f)*(1.-smoothstep(.98,1.,f)))*mix(1.,.45,(1.-smoothstep(.03,.03+fw,f)));}}
+if(tag==5){float f=fract(vR.x/.0417),fw=fwidth(vR.x/.0417),w=fwidth(e)+1e-5;vec2 b=smoothstep(vec2(.0055,.0024)+w,vec2(.0055,.0024),abs(e-vec2(.022,.036)));c=mix(c,vec3(.86,.60,.20),max(b.x,b.y));c*=mix(1.,.62,smoothstep(.72,1.,f)*(1.-smoothstep(.98,1.,f)))*mix(1.,.45,(1.-smoothstep(.03,.03+fw,f)));}
 dark_+=.55*(1.-smoothstep(.42,.62,vA.z));c*=mix(1.,.62,uWet*step(float(k),2.5));diffuseColor.rgb=c;}`,
     out: '{vec3 r_=reflect(-normalize(vViewPosition),nT_);float s_=smoothstep(.45,.52,r_.y)*(1.-smoothstep(.72,.78,r_.y))*mt_;outgoingLight+=diffuseColor.rgb*s_*(uAmb*1.1+uSunC*.22*lit_+vec3(1.,.7,.4)*uLamp*uHome*.4);}' });
   const gearInk = outline({ key: 'agearink', head: 'attribute vec3 aC;varying vec3 vC_;', begin: 'transformed+=normalize(aS)*uInk*.8;', end: 'vC_=aC;' }, { key: 'agearink', head: 'varying vec3 vC_;', color: `diffuseColor.rgb=mix(vC_*.12,${gl(LINE)}*.35,.4);` });

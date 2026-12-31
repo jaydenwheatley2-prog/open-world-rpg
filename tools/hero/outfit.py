@@ -13,7 +13,7 @@ mid, REG = P[QUADS].mean(1), REGION[QUADS].min(1)
 J = {n: HEADS[i] for n, i in BONE.items()}; J2 = {n: TAILS[i] for n, i in BONE.items()}
 NECK, WRIST, ELBOW, KNEE, ANKLE, SHOULDER = J['neck01'], J['wrist.L'], J['lowerarm01.L'], J['lowerleg01.L'], J['foot.L'], J['upperarm01.L']
 abs_ = lambda v: v * np.where(v[..., :1] < 0, [-1, 1, 1], [1, 1, 1])       # both sides measured as the left one
-TREE = cKDTree(P[:13380]); PIECES = []; RNG = np.random.default_rng(5)
+TREE = cKDTree(P[:13380]); PIECES = []; SWORD = []; RNG = np.random.default_rng(5)
 
 
 def noise(p, f, seed=0):
@@ -168,6 +168,26 @@ def feet(colour, sole, grow=.017):
     return out
 
 
+def boots(colour, strap):
+    """Tall soft boots with two buckled straps and a turned-down cuff."""
+    y = mid[:, 1]
+    BT = KNEE[1] - .075; feet(colour, strap * .7)
+    low = lambda p: np.clip((p[:, 1] - ANKLE[1] - .012) / .035, 0, 1)
+    shaft = cut(np.nonzero((REG >= 8) & (y < BT) & (y > ANKLE[1] - .035))[0], lambda p: .003 + .010 * low(p), 40); shaft['P'] += shaft['n'] * (.0028 * low(shaft['P']) * noise(shaft['P'], 60, 4) * (shaft['P'][:, 1] < ANKLE[1] + .13))[:, None]; add(shaft, SUEDE, colour, hem=.006)
+    for sg in (1, -1):
+        side = 'L' if sg > 0 else 'R'; a, b = J['foot.' + side], J2['toe2-1.' + side]; f = (b - a) * [1, 0, 1]; f /= np.linalg.norm(f); r = np.cross([0, 1, 0], f)
+        sc = shaft['P'][shaft['P'][:, 0] * sg > 0]; ax = J['lowerleg01.' + side] - a
+        for h_, wd in ((.115, .022), (.215, .022)): st = band(a + ax * h_ / np.linalg.norm(ax), ax, wd, sc, .002, colour=strap); buckle(st, [sg * .8, 0, .6], .013)
+        cuff = band(a + ax * (BT - ANKLE[1] - .032) / ax[1] * 1.0, ax, .062, sc, .004, .007, kind=SUEDE, colour=colour * 1.35)
+
+
+def pouch(belt, colour):
+    """A pouch on the right hip. Returns a finder for points on the belt."""
+    ring = belt['ring']; pt = lambda d: ring[np.argmax((ring - ring.mean(0)) @ np.array(d))]; q = pt([-.75, 0, .75]); n = (q - ring.mean(0)) * [1, 0, 1]; n /= np.linalg.norm(n); sd = np.cross([0, 1, 0], n)
+    box(q + n * .022 + [0, -.045, 0], sd * .040, n * .021, np.array([0, .045, 0]), 'root', LEATHER, colour * .9, 1., .3); box(q + n * .026 + [0, -.022, 0], sd * .043, n * .022, np.array([0, .026, 0]), 'root', LEATHER, colour * .65, 1.02, .3); box(q + n * .049 + [0, -.044, 0], sd * .006, n * .004, np.array([0, .008, 0]), 'root', METAL, BRASS)
+    return pt
+
+
 def ranger(part):
     x = np.abs(mid[:, 0]); y, z = mid[:, 1], mid[:, 2]; m = abs_(mid)
     fore = (m - ELBOW) @ (WRIST - ELBOW) / np.linalg.norm(WRIST - ELBOW) ** 2                       # 0 at the elbow, 1 at the wrist
@@ -191,16 +211,9 @@ def ranger(part):
     # trousers
     t = cut(np.nonzero(((REG == 7) | (REG == 3) | (REG == 8) | (REG == 2)) & (y < WAIST) & (y > ANKLE[1] + .16))[0], lambda p: .008 + .004 * np.clip(noise(p, 38, 9), -1, 1) * (p[:, 1] < KNEE[1] + .14), 12); add(t, WOOL, BROWN)
 
-    # boots
-    BT = KNEE[1] - .075; cloud = [jp]; shoe = feet(BOOT, DARK * .7)
-    low = lambda p: np.clip((p[:, 1] - ANKLE[1] - .012) / .035, 0, 1)
-    shaft = cut(np.nonzero((REG >= 8) & (y < BT) & (y > ANKLE[1] - .035))[0], lambda p: .003 + .010 * low(p), 40); shaft['P'] += shaft['n'] * (.0028 * low(shaft['P']) * noise(shaft['P'], 60, 4) * (shaft['P'][:, 1] < ANKLE[1] + .13))[:, None]; add(shaft, SUEDE, BOOT, hem=.006)
+    boots(BOOT, DARK)
     for sg in (1, -1):
-        S = np.array([sg, 1, 1.]); side = 'L' if sg > 0 else 'R'; a, b = J['foot.' + side], J2['toe2-1.' + side]; f = (b - a) * [1, 0, 1]; f /= np.linalg.norm(f); r = np.cross([0, 1, 0], f)
-        sc = shaft['P'][shaft['P'][:, 0] * sg > 0]; ax = J['lowerleg01.' + side] - a; ft = shoe[sg].reshape(-1, 3)
-        for h_, wd in ((.115, .022), (.215, .022)): st = band(a + ax * h_ / np.linalg.norm(ax), ax, wd, sc, .002, colour=DARK); buckle(st, [sg * .8, 0, .6], .013)
-        cuff = band(a + ax * (BT - ANKLE[1] - .032) / ax[1] * 1.0, ax, .062, sc, .004, .007, kind=SUEDE, colour=BOOT * 1.35)
-
+        side = 'L' if sg > 0 else 'R'
         # bracers with three straps
         el, wr = J['lowerarm01.' + side], J['wrist.' + side]; ax = wr - el
         for u in (.50, .67, .84): st = band(el + ax * u, ax, .014, s['P'][(s['P'][:, 0] * sg > .2)], .010, .003, 24, colour=DARK); buckle(st, [0, .2, 1], .009)
@@ -224,13 +237,13 @@ def ranger(part):
     bw = np.concatenate([jp, t['P'][t['P'][:, 1] > HIP - .02]]); belt = band(np.array([0, WAIST - .055, J['spine05'][2]]), np.array([0, 1., .0]), .048, jp, .004, .005, 48, colour=DARK); buckle(belt, [0, 0, 1], .027)
     ax = np.array([.66, .75, .08]); bal = band(np.array([0, WAIST + .17, .0]), ax, .036, np.concatenate([jp, ]), .004, .004, 48, colour=DARK * 1.2); buckle(bal, [-.35, .3, 1], .02)
     # pouch on the right hip, laces down the chest
-    ring = belt['ring']; pt = lambda d: ring[np.argmax((ring - ring.mean(0)) @ np.array(d))]; q = pt([-.75, 0, .75]); n = (q - ring.mean(0)) * [1, 0, 1]; n /= np.linalg.norm(n); sd = np.cross([0, 1, 0], n)
-    box(q + n * .022 + [0, -.045, 0], sd * .040, n * .021, np.array([0, .045, 0]), 'root', LEATHER, HIDE * .9, 1., .3); box(q + n * .026 + [0, -.022, 0], sd * .043, n * .022, np.array([0, .026, 0]), 'root', LEATHER, HIDE * .65, 1.02, .3); box(q + n * .049 + [0, -.044, 0], sd * .006, n * .004, np.array([0, .008, 0]), 'root', METAL, BRASS)
+    pt = pouch(belt, HIDE)
     ft = cKDTree(jp[jp[:, 2] > 0][:, :2]); jf = jp[jp[:, 2] > 0]; on = lambda x_, y_: np.array([x_, y_, jf[ft.query([x_, y_], 4)[1], 2].mean() + .003]); ys = np.linspace(V0 - .055, WAIST + .02, 7)
     for i in range(6):
         for sg in (1, -1): a, b = on(sg * .017, ys[i]), on(-sg * .017, ys[i + 1]); tube([a - [0, 0, .006], a, (a + b) / 2 + [0, 0, .003 + .002 * sg], b, b - [0, 0, .006]], .0022, kind=LEATHER, colour=DARK, k=5)
 
     # sword in its scabbard, slung at the left hip
+    first = len(PIECES)
     h = pt([1, 0, .15]) + [.034, -.035, .0]; d = np.array([.16, -.80, -.58]); d /= np.linalg.norm(d); fl = np.array([0, d[2], -d[1]]); fl -= d * (fl @ d); fl /= np.linalg.norm(fl); w_ = np.cross(d, fl)
     prof = lambda s, a, b, k=12: np.array([h + d * s + fl * np.cos(t_) * a + w_ * np.sin(t_) * b for t_ in np.arange(k) / k * 2 * np.pi])
     solid([prof(s_, a_, .011) for s_, a_ in ((0, .028), (.02, .028), (.60, .023), (.76, .020))], 'root', LEATHER, DARK * 1.1); solid([prof(s_, a_, b_) for s_, a_, b_ in ((-.005, .031, .0135), (.035, .031, .0135))], 'root', METAL, BRASS); solid([prof(s_, a_, b_) for s_, a_, b_ in ((.71, .0235, .0135), (.79, .021, .0125), (.83, .010, .008), (.84, .003, .003))], 'root', METAL, BRASS)
@@ -238,6 +251,7 @@ def ranger(part):
     g0 = h - d * .012; bend = lambda u: g0 - d * (.012 + .018 * abs(u) ** 2) + fl * u * .098; tube([bend(u) for u in np.linspace(-1, 1, 11)], [.011, .0095, .008, .0075, .008, .010, .008, .0075, .008, .0095, .011], 'root', METAL, STEEL, 8)
     tube([g0 - d * s_ for s_ in np.linspace(.015, .135, 9)], [.0125, .0135, .0132, .0142, .0135, .0142, .0128, .0128, .012], 'root', LEATHER, DARK * .8, 10); tube([g0 - d * s_ for s_ in (.133, .137, .147, .158, .166, .170)], [.008, .016, .021, .020, .012, .002], 'root', METAL, STEEL, 12)
     for a_, b_ in ((pt([.9, 0, .7]), .03), (pt([.8, 0, -.8]), .22)): e_ = h + d * b_; tube([a_, (a_ + e_) / 2 + [.012, -.01, 0], e_ + w_ * .0], .006, 'root', LEATHER, DARK, 6)
+    SWORD.extend(PIECES[first:])
 
     G = finish(part, 'ranger')
 
@@ -256,7 +270,7 @@ def ranger(part):
     pins = np.array(pins)
     for _ in range(4): pins[1:-1] = .5 * pins[1:-1] + .25 * (pins[2:] + pins[:-2])
     part('pins', 'none', dict(P=pins, W=near(pins), I=np.zeros((0, 3), int))); r3 = lambda v: [round(float(a), 4) for a in v]
-    return dict(outfits=dict(ranger=dict(armed=True, cloak=[round(float(v), 4) for v in GREEN], skirt=[round(float(v), 4) for v in HIDE])), cloak=[C, Rw, round(float(pins[C // 2, 1] - .28), 3)], pommel=r3(g0 - d * .15 + [.035, .012, -.052]), scabbard=[r3(h), r3(h + d * .82)])
+    return dict(outfits=dict(ranger=dict(armed=True, cloak=[round(float(v), 4) for v in GREEN], skirt=[round(float(v), 4) for v in HIDE], weave=[LEATHER, 1])), cloak=[C, Rw, round(float(pins[C // 2, 1] - .28), 3)], pommel=r3(g0 - d * .15 + [.035, .012, -.052]), scabbard=[r3(h), r3(h + d * .82)])
 
 
 def buckle(b, d, s):
