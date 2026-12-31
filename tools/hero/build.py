@@ -1,5 +1,5 @@
-"""Writes data/hero.bin and textures/hero_*: run  ARA3D=<ara3d-data>/assets python3 tools/hero/build.py"""
-import json, os, struct, sys
+"""Writes data/hero.json: run  ARA3D=<ara3d-data>/assets python3 tools/hero/build.py"""
+import base64, json, os, struct, sys
 import numpy as np
 from base import *
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
@@ -49,5 +49,6 @@ import outfit
 extra = outfit.build(part)
 head = json.dumps(dict(bones=[dict(n=n, p=PAR[i], h=[round(float(x), 5) for x in HEADS[i]], t=[round(float(x), 5) for x in TAILS[i]]) for i, n in enumerate(ORDER)], eyes=eyes, parts=parts, **extra)).encode()
 head += b' ' * (-len(head) % 4)
-open(ROOT + '/data/hero.bin', 'wb').write(struct.pack('<I', len(head)) + head + b''.join(blobs))
-print('hero.bin', (len(head) + size) // 1024, 'KB', {p['name']: (p['P'][1] // 3, p['I'][1] // 3) for p in parts})
+# kept as text inside JSON, because some hosts do not serve binary files
+json.dump(dict(hero=base64.b64encode(struct.pack('<I', len(head)) + head + b''.join(blobs)).decode()), open(ROOT + '/data/hero.json', 'w'))
+print('hero.json', (len(head) + size) // 1024, 'KB', {p['name']: (p['P'][1] // 3, p['I'][1] // 3) for p in parts})

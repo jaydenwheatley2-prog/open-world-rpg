@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const file = readFileSync(new URL('../data/hero.bin', import.meta.url)), buf = file.buffer.slice(file.byteOffset, file.byteOffset + file.length), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+const file = Buffer.from(JSON.parse(readFileSync(new URL('../data/hero.json', import.meta.url), 'utf8')).hero, 'base64'), buf = file.buffer.slice(file.byteOffset, file.byteOffset + file.length), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
 const T = { u1: Uint8Array, u2: Uint16Array, i2: Int16Array, u4: Uint32Array }, arr = d => { const a = new T[d[2]](buf, n + 4 + d[0], d[1]); return d[3] ? Float32Array.from(a, v => v * d[3]) : a; };
 const src = readFileSync(new URL('../engine/hero-face.js', import.meta.url), 'utf8'), MOODS = new Function('const both = (n, v) => ({ [n + "L"]: v, [n + "R"]: v }); return ' + src.match(/MOODS = (\{[\s\S]*?\n\});/)[1])();
 
