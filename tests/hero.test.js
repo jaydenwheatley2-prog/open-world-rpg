@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), T = { u1: Uint8Array, u2: Uint16Array, i2: Int16Array, u4: Uint32Array };
 const unpack = name => { const file = Buffer.from(JSON.parse(read(`data/${name}.json`)).hero, 'base64'), buf = file.buffer.slice(file.byteOffset, file.byteOffset + file.length), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); return { H, arr: d => { const a = new T[d[2]](buf, n + 4 + d[0], d[1]); return d[3] ? Float32Array.from(a, v => v * d[3]) : a; } }; }, heroes = Object.fromEntries(['boy', 'girl'].map(who => [who, unpack('hero-' + who)]));
 const src = read('engine/hero-face.js'), MOODS = new Function('const both = (n, v) => ({ [n + "L"]: v, [n + "R"]: v }); return ' + src.match(/MOODS = (\{[\s\S]*?\n\});/)[1])(), CONTROLS = new Function('return ' + src.match(/CONTROLS = (\[.*?\]);/)[1])();
-const look = read('engine/hero.js'), OUTFITS = new Function('return ' + look.match(/OUTFITS = (\{.*?\});/)[1])(), LOOKS = new Function('return ' + look.match(/LOOKS = (\{[\s\S]*?\n\});/)[1])(), HAIRS = new Function('return ' + look.match(/HAIRS = (\{.*?\});/)[1])();
+const look = read('engine/hero.js'), OUTFITS = new Function('return ' + look.match(/OUTFITS = (\{.*?\});/)[1])(), EYES = new Function('return ' + look.match(/EYES = (\{.*?\});/)[1])(), LOOKS = new Function('return ' + look.match(/LOOKS = (\{[\s\S]*?\n\});/)[1])(), HAIRS = new Function('return ' + look.match(/HAIRS = (\{.*?\});/)[1])();
 
 for (const [who, { H, arr }] of Object.entries(heroes)) {
   const cuts = Object.fromEntries(Object.keys(LOOKS[who].styles).map(s => [s, unpack(`hair-${who}-${s}`)]));
@@ -18,7 +18,7 @@ for (const [who, { H, arr }] of Object.entries(heroes)) {
   test(`${who}: bones come after the bones they hang from`, () => { H.bones.forEach((b, i) => assert.ok(b.p < i)); for (const b of ['root', 'head', 'wrist.L', 'wrist.R', 'foot.L', 'foot.R']) assert.ok(H.bones.some(x => x.n === b), b); });
   test(`${who}: all clothes offered exist`, () => { for (const o in OUTFITS) { assert.ok(H.outfits[o], o); assert.ok(H.parts.some(p => p.name === 'gear-' + o), o); assert.equal(!!H.outfits[o].skirt, H.parts.some(p => p.name === 'skirt-' + o), o); } });
   test(`${who}: every haircut offered exists, and stays out of the face`, () => {
-    const L = LOOKS[who]; assert.ok(Object.keys(L.styles).length >= 2); assert.ok(HAIRS[L.hair]);
+    const L = LOOKS[who]; assert.ok(Object.keys(L.styles).length >= 2); assert.ok(HAIRS[L.hair]); assert.ok(EYES[L.eyes]);
     for (const s in L.styles) { const { H: C, arr } = cuts[s], p = C.parts.find(p => p.name === 'hair-' + s); assert.ok(p, s); assert.equal(C.line.length, 4, s); const P = arr(p.P), [ox, oy, oz] = H.head.at; let inside = 0; for (let i = 0; i < P.length; i += 3) { const x = (P[i] - ox) / .066, y = (P[i + 1] - oy + .04) / .06, z = (P[i + 2] - oz) / .068; if (x * x + y * y + z * z < 1 && !(P[i + 1] - oy < -.06 && z < 0)) inside++; /* at the nape the neck is narrower than this ball */ } assert.ok(inside < P.length / 3 * .01, `${s}: ${inside}`); }
   });
 }
