@@ -1,7 +1,10 @@
-// Bakes data/world.json: raises the continent, erodes it, then runs rivers and roads through it.
-// Run from the folder that holds index.html:  node tools/bake.js
+// Bakes tools/heartland.json, the old continent in the middle of the map: raises it, erodes it, then runs rivers and roads
+// through it. tools/bake-outer.js then lays the outer lands around it and writes data/world.json.
+// Run from the folder that holds index.html:  node tools/bake.js && node tools/bake-outer.js
 import fs from 'node:fs';
-import { N, CELL, HALF, H_MIN, H_RANGE, REGIONS, GREEN, FROST, AMBER, EMBER, ELDER, AETHER, RED, SUN, MIRE, CORAL, VOLCANO, LAKE, OASIS, clamp, lerp, smooth, rng, noise, fbm, ridged, weights } from '../world.js';
+import { CELL, H_MIN, H_RANGE, REGIONS as ALL, OLD, GREEN, FROST, AMBER, EMBER, ELDER, AETHER, RED, SUN, MIRE, CORAL, VOLCANO, LAKE, OASIS, clamp, lerp, smooth, rng, noise, fbm, ridged, weights as claim } from '../world.js';
+import { heap, chaikin, cum, resample } from './land.js';
+const N = 1280, HALF = N * CELL / 2, REGIONS = ALL.slice(0, OLD), weights = (x, z, o) => claim(x, z, o, OLD);
 const H = new Float32Array(N * N), w = new Float32Array(10), at = i => i * CELL - HALF, R = rng(9);
 const idx = (x, z) => clamp(Math.round((z + HALF) / CELL), 0, N - 1) * N + clamp(Math.round((x + HALF) / CELL), 0, N - 1);
 
@@ -50,13 +53,11 @@ REGIONS.forEach((r, k) => { const c = r.city; if (k === AETHER) return; const h 
 flat(OASIS.x, OASIS.z, H[idx(6200, 6900)] - 5, OASIS.r * .5, OASIS.r * 1.35);
 
 // Rivers follow a flooded copy of the land to the sea
-const heap = () => { const a = []; return { get n() { return a.length; }, push(k, v) { let i = a.length; a.push([k, v]); while (i) { const p = i - 1 >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } }, pop() { const r = a[0], l = a.pop(); if (a.length) { a[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= a.length) break; if (c + 1 < a.length && a[c + 1][0] < a[c][0]) c++; if (a[i][0] <= a[c][0]) break; [a[c], a[i]] = [a[i], a[c]]; i = c; } } return r; } }; };
 const D8 = [1, -1, N, -N, N + 1, N - 1, -N + 1, -N - 1];
 const block = new Uint8Array(N * N); REGIONS.forEach((r, k) => { if (k === MIRE) return; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (Math.hypot(at(i) - r.x, at(j) - r.z) < (k === AETHER ? 2300 : r.city.R * 1.45)) block[j * N + i] = 1; });
 const down = new Int32Array(N * N).fill(-1), seen = new Uint8Array(N * N), Q = heap();
 for (let q = 0; q < N * N; q++) { const i = q % N, j = q / N | 0; if (H[q] < -2 && i && j && i < N - 1 && j < N - 1) { let edge = 0; for (const d of D8) if (H[q + d] >= -2) edge = 1; seen[q] = 1; if (edge) Q.push(H[q], q); } }
 while (Q.n) { const [l, q] = Q.pop(), i = q % N, j = q / N | 0; if (i < 1 || j < 1 || i > N - 2 || j > N - 2) continue; for (const d of D8) { const p = q + d; if (seen[p]) continue; seen[p] = 1; down[p] = q; Q.push(Math.max(l, H[p] + (block[p] ? 3000 : 0)) + .002, p); } }
-const chaikin = (p, n) => { while (n--) { const o = [p[0]]; for (let i = 0; i + 1 < p.length; i++) { const a = p[i], b = p[i + 1]; o.push(a.map((v, k) => v * .75 + b[k] * .25), a.map((v, k) => v * .25 + b[k] * .75)); } o.push(p[p.length - 1]); p = o; } return p; };
 const taken = new Map(), rivers = [];
 const river = (x, z, w0, w1, lava) => { let q = idx(x, z), raw = [], join = null; while (q >= 0) { if (taken.has(q)) { join = taken.get(q); break; } raw.push([at(q % N), at(q / N | 0)]); if (H[q] < -4) break; if (lava && raw.length > 190) break; q = down[q]; } if (raw.length < 12) return;
   const cells = raw.map(p => idx(p[0], p[1])); if (join) raw.push([join[0], join[1]]);
@@ -79,8 +80,6 @@ const path = (A, B) => { const s = gi(A), t = gi(B), c = new Float32Array(M * M)
 const C = k => [REGIONS[k].x, REGIONS[k].z], rim = [LAKE.x, LAKE.z + 2300], port = [900, 9000];
 let coast = port; for (let z = 7000; z < 11500; z += 100) if (gh[gi([900, z])] > 3) coast = [900, z]; else if (z > 8000) break;
 const links = [[C(GREEN), rim], [C(GREEN), C(ELDER)], [C(GREEN), C(MIRE)], [C(GREEN), C(AMBER)], [C(AMBER), C(FROST)], [rim, C(RED)], [C(RED), C(EMBER)], [C(RED), C(SUN)], [C(GREEN), C(SUN)], [C(EMBER), C(FROST)], [C(GREEN), coast], [C(ELDER), C(AMBER)], [C(ELDER), C(MIRE)]];
-const cum = p => { let s = 0; return p.map((a, i) => s += i ? Math.hypot(a[0] - p[i - 1][0], a[1] - p[i - 1][1]) : 0); };
-const resample = (p, st) => { const c = cum(p), L = c[c.length - 1], n = Math.max(2, Math.round(L / st)), o = []; let k = 0; for (let i = 0; i <= n; i++) { const d = L * i / n; while (k < p.length - 2 && c[k + 1] < d) k++; const t = (d - c[k]) / (c[k + 1] - c[k] || 1); o.push([lerp(p[k][0], p[k + 1][0], t), lerp(p[k][1], p[k + 1][1], t)]); } return o; };
 // Later roads share the cells of earlier ones; keep only the new stretch
 const drawn = new Uint8Array(M * M), roads = [], villages = [];
 for (const [a, b] of links) { let p = path(a, b), run = []; const flush = () => { if (run.length > 2) roads.push(resample(chaikin(run, 3), 22)); run = []; };
@@ -98,5 +97,5 @@ for (const r of rivers) near(r.pts, 60, (q, d, s, hw) => { if (d < hw + 6) H[q] 
 let land = 0, top = 0; const hi = Buffer.alloc(N * N), lo = Buffer.alloc(N * N);
 for (let q = 0; q < N * N; q++) { if (H[q] > 0) land++; top = Math.max(top, H[q]); const v = clamp(Math.round((H[q] - H_MIN) / H_RANGE * 65535), 0, 65535); hi[q] = v >> 8; lo[q] = v & 255; }
 const f1 = v => Math.round(v * 10) / 10;
-fs.writeFileSync(new URL('../data/world.json', import.meta.url), JSON.stringify({ landKm2: Math.round(land * CELL * CELL / 1e6), peak: Math.round(top), rivers: rivers.map(r => ({ lava: r.lava, pts: r.pts.map(p => p.map(f1)) })), roads: roads.map(r => r.map(p => p.map(f1))), villages, bridges: bridges.map(b => ({ top: f1(b.top), pts: b.pts.map(p => p.map(f1)) })), h: Buffer.concat([hi, lo]).toString('base64') }));
+fs.writeFileSync(new URL('./heartland.json', import.meta.url), JSON.stringify({ landKm2: Math.round(land * CELL * CELL / 1e6), peak: Math.round(top), rivers: rivers.map(r => ({ lava: r.lava, pts: r.pts.map(p => p.map(f1)) })), roads: roads.map(r => r.map(p => p.map(f1))), villages, bridges: bridges.map(b => ({ top: f1(b.top), pts: b.pts.map(p => p.map(f1)) })), h: Buffer.concat([hi, lo]).toString('base64') }));
 console.log({ land: land * CELL * CELL / 1e6, top, villages: villages.length, bridges: bridges.length, roadKm: roads.reduce((s, r) => s + cum(r).pop(), 0) / 1000, coast }, REGIONS.map(r => r.city.name + ':' + (H[idx(r.x, r.z)] | 0)).join(' '));

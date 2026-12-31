@@ -1,6 +1,6 @@
 // Ready-made views: a place (p), a direction (y turn, t tilt), an hour, a night of the moon and a sky.
 export const SCENES = [
-  { name: 'The whole of Orrendal', note: 'Clear afternoon from above', map: 1, d: .8, t: 1.02, hour: 15.5, sky: 'clear' },
+  { name: 'The whole of Orrendal', note: 'Clear afternoon from above', map: 1, d: 1, t: 1.05, hour: 15.5, sky: 'clear' },
   { name: 'Where the lands meet', note: 'Highlands, marches and snow peaks', p: [-3600, 760, -3700], y: .55, t: -.13, hour: 9.2, sky: 'fair' },
   { name: 'Wildflower meadow', note: 'Greenmarch, late afternoon', p: [927, 71.7, 1916], y: .5, t: -.12, hour: 16.2, sky: 'fair' },
   { name: 'Floor of the Elderwood', note: 'Ferns, moss and leaf litter', p: [-9000, 69.8, 2660], y: 2.9, t: -.1, hour: 10.5, sky: 'fair' },
@@ -31,4 +31,16 @@ export const SCENES = [
   { name: 'Stars over Hvitgard', note: 'New moon, clear sky', p: [-190, 670, -8960], y: .5, t: .1, hour: 23.5, day: 0, sky: 'clear' },
   { name: 'Lava above Cindergate', note: 'The Emberlands at dusk', p: [8080, 500, -6880], y: -.78, t: -.12, hour: 18.6, sky: 'overcast' },
   { name: 'Qasr Zahir', note: 'Dunes and red canyons', p: [6640, 300, 7560], y: .6, t: -.2, hour: 16.8, sky: 'clear' },
+  { name: 'The Pale Shelf', note: 'Isvarden, blue ice under a white sky', p: [-1250, 440, -24520], y: 0.48, t: -0.16, hour: 10, sky: 'fair' },
+  { name: 'Night in the Prism Wastes', note: 'Crystals and black glass towers', p: [19860, 183, -20820], y: 0.45, t: 0.02, hour: 18.9, sky: 'clear' },
+  { name: 'The White Flats', note: 'Albara and its salt pans', p: [25420, 120, -3300], y: 0.52, t: -0.17, hour: 16.8, sky: 'fair' },
+  { name: 'Lionsreach at sundown', note: 'Golden grass and flat-topped mesas', p: [19400, 66.5, 12900], y: 2.4, t: 0.03, hour: 17.6, sky: 'fair' },
+  { name: 'Mount above the savanna', note: 'The snow-capped peak of Lionsreach', p: [21300, 330, 15100], y: -2.16, t: 0.09, hour: 8.4, sky: 'fair' },
+  { name: 'River through Zanmara', note: 'The jungle from the air', p: [7613, 190, 23752], y: -2.4, t: -0.2, hour: 9.5, sky: 'fair' },
+  { name: 'Temples of Ixquatl', note: 'Stepped pyramids above the canopy', p: [9240, 215, 25900], y: 0.55, t: -0.2, hour: 16.6, sky: 'fair' },
+  { name: 'Rows of lavender', note: 'The Lavandel Hills, late afternoon', p: [-6805, 105.5, 24035], y: 1.2, t: -0.06, hour: 16.6, sky: 'fair' },
+  { name: 'The Jade Pillars', note: 'Longyun between its stone towers', p: [-23560, 200, 20060], y: 0.75, t: -0.06, hour: 8.6, sky: 'fair' },
+  { name: 'Gloamwood after dark', note: 'Mushrooms that light the forest', p: [-23900, 113.6, 5000], y: 0.5, t: 0.08, hour: 19.3, sky: 'clear' },
+  { name: 'Heather on Ravenmoor', note: 'Purple hills and standing pines', p: [-23300, 139, -10900], y: 1.2, t: 0.02, hour: 14, sky: 'fair' },
+  { name: 'The Stormfjords', note: 'Skarnvik below its sheer cliffs', p: [-15560, 95, -24650], y: 0.42, t: 0.0, hour: 10.5, sky: 'fair' }
 ];

@@ -1,6 +1,6 @@
 // Light, air and weather shared by everything that is drawn: uniforms, GLSL helpers and the sun/sky colour model.
 import * as THREE from 'three';
-import { N, CELL, HALF, REGIONS, FROST, clamp, lerp, smooth, rng, weights } from '../world.js';
+import { N, CELL, HALF, REGIONS, NR, FROST, GLACIER, clamp, lerp, smooth, rng, weights } from '../world.js';
 export const V3 = THREE.Vector3, C = THREE.Color, f1 = v => { const s = String(v); return /[.e]/.test(s) ? s : s + '.'; };
 
 export function makeNoise() { const n = 256, a = new Uint8Array(n * n * 4), r = rng(4), g = []; for (let o = 0; o < 5; o++) { const c = 8 << o; g.push([c, Float32Array.from({ length: c * c * 4 }, () => r())]); }
@@ -55,7 +55,7 @@ export function tickWeather(dt) { if (now.auto) { now.next -= dt; if (now.next <
   const w = WEATHER[now.name], k = 1 - Math.exp(-dt / 7); for (const q in w) now[q] += (w[q] - now[q]) * (q === 'rain' ? k * .8 : k); now.wet = clamp(now.wet + (now.rain > .05 ? dt * now.rain * .14 : -dt * .012 * (1 - now.cov * .6)), 0, 1); now.pud = clamp(now.pud + (now.rain > .15 ? dt * now.rain * .05 : -dt * .008), 0, 1); }
 
 // Sun, moon, sky colours and exposure for the current hour, day and weather
-const wv = new Float32Array(10), fogT = new V3(1, 1, 1); let fogD = 1;
+const wv = new Float32Array(NR), fogT = new V3(1, 1, 1); let fogD = 1;
 export function light(hour, day, cam, ground, dt, snap) { const a = (hour - 6) / 12 * Math.PI, s = U.uSun.value.set(Math.cos(a), Math.sin(a) * .9, .44).normalize(), y = s.y;
   const phase = ((day + hour / 24) % 29.5) / 29.5, ma = a - phase * Math.PI * 2, m = U.uMoon.value.set(Math.cos(ma), Math.sin(ma) * .85, .5).normalize(), full = (1 - Math.cos(phase * Math.PI * 2)) / 2; U.uMoonP.value.copy(s);
   const night = U.uNight.value = 1 - smooth(-.16, .06, y), T = transmit(y, now.haze), over = smooth(.72, 1, now.cov), st = now.storm; const up = new V3(0, 1, 0), side = [new V3(-s.x, .02, -s.z), new V3(s.z, .02, -s.x), new V3(-s.z, .02, s.x)].map(v => v.normalize()), avg = l => l[0].map((_, i) => l.reduce((q, e) => q + e[i], 0) / l.length); const sunSide = new V3(s.x, .03, s.z).normalize();
@@ -65,11 +65,11 @@ export function light(hour, day, cam, ground, dt, snap) { const a = (hour - 6) /
   const moonUp = smooth(-.02, .2, m.y) * (1 - over * .9), ml = .012 + .085 * full * moonUp, nb = night * (.0035 + .012 * full * moonUp) * (1 - .5 * st); hor = hor.map((v, i) => v + nb * [.55, .8, 1.3][i] * 1.3); zen = zen.map((v, i) => v + nb * [.45, .7, 1.3][i]); glow = glow.map((v, i) => v + nb * [.6, .8, 1.2][i]);
   const useMoon = y < -.05, key = U.uKey.value.copy(useMoon ? (m.y > .05 ? m : up) : s); if (key.y < .035) { key.y = .035; key.normalize(); } const kd = 1 - .97 * over; const sc = useMoon ? [.62 * ml, .78 * ml, 1.1 * ml].map(v => v * kd * (m.y > .05 ? 1 : .2)) : sunE.map(v => v * kd); U.uSunC.value.setRGB(...sc);
   // Regional air: swamp haze, ash, dust
-  const reg = weights(cam.x, cam.z, wv); let f = [0, 0, 0], de = 0; for (let i = 0; i < 10; i++) { for (let c = 0; c < 3; c++) f[c] += wv[i] * REGIONS[i].fog[c]; de += wv[i] * REGIONS[i].dens; } const alt = smooth(200, 2200, cam.y - ground), k = snap ? 1 : 1 - Math.exp(-dt); const M = (f[0] + f[1] + f[2]) / 3; fogT.lerp(new V3(...f.map(v => lerp(lerp(1, v / M, .38), 1, alt))), k); fogD += (lerp(de, 1, alt) - fogD) * k; hor = hor.map((v, i) => v * fogT.getComponent(i)); glow = glow.map((v, i) => v * lerp(1, fogT.getComponent(i), .6));
+  const reg = weights(cam.x, cam.z, wv); let f = [0, 0, 0], de = 0; for (let i = 0; i < NR; i++) { for (let c = 0; c < 3; c++) f[c] += wv[i] * REGIONS[i].fog[c]; de += wv[i] * REGIONS[i].dens; } const alt = smooth(200, 2200, cam.y - ground), k = snap ? 1 : 1 - Math.exp(-dt); const M = (f[0] + f[1] + f[2]) / 3; fogT.lerp(new V3(...f.map(v => lerp(lerp(1, v / M, .38), 1, alt))), k); fogD += (lerp(de, 1, alt) - fogD) * k; hor = hor.map((v, i) => v * fogT.getComponent(i)); glow = glow.map((v, i) => v * lerp(1, fogT.getComponent(i), .6));
   U.uHor.value.setRGB(...hor); U.uZen.value.setRGB(...zen); U.uGlow.value.setRGB(...glow); const amb = hor.map((v, i) => (v * .42 + zen[i] * .58) * (1.12 + .4 * over)); U.uAmb.value.setRGB(...amb); U.uBounce.value.setRGB(...amb.map((v, i) => (v * .55 + sc[i] * Math.max(key.y, 0) * .3) * [.2, .18, .13][i]));
   U.uDens.value = fogD * now.dens / 42000 * lerp(1, .14, U.uMap.value); const dawn = smooth(4.2, 5.8, hour) * smooth(9.5, 6.8, hour), dusk = smooth(18, 20.5, hour) * .35 + (hour < 5 ? .5 : 0); U.uMist.value = (now.mist * .00009 * Math.sqrt(fogD) * (1 + 7 * dawn + 2.5 * dusk)); U.uMistH.value = lerp(20, 60, smooth(1, 8, now.mist)) * (1 + .5 * dawn);
   U.uWet.value = now.wet; U.uPud.value = now.pud; U.uRain.value = now.rain; U.uCov.value = now.cov; U.uStorm.value = st; U.uGust.value = now.gust;
-  const lum = (amb[0] * .3 + amb[1] * .59 + amb[2] * .11) * .9 + (sc[0] * .3 + sc[1] * .59 + sc[2] * .11) * Math.max(key.y, .06) * .32; return { reg, frost: wv[FROST], exposure: clamp(.46 * (1 - .5 * night) / Math.pow(Math.max(lum, 1e-4), .8), .5, 11), full, phase, useMoon }; }
+  const lum = (amb[0] * .3 + amb[1] * .59 + amb[2] * .11) * .9 + (sc[0] * .3 + sc[1] * .59 + sc[2] * .11) * Math.max(key.y, .06) * .32; return { reg, frost: wv[FROST] + wv[GLACIER], exposure: clamp(.46 * (1 - .5 * night) / Math.pow(Math.max(lum, 1e-4), .8), .5, 11), full, phase, useMoon }; }
 
 // ---- a lit, physically based material with our shadows, wetness and air ----
 const LC = (() => { const c = THREE.ShaderChunk.lights_fragment_begin, i = c.indexOf('#if ( NUM_DIR_LIGHTS > 0 )'), j = c.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )'); return c.slice(0, i) + `
