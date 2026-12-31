@@ -15,11 +15,13 @@ async function strip(f, aniso) { const im = await bitmap(f), n = im.width, k = i
 export const HAIRS = { brown: ['#8a5a3c', '#54301f', '#e2b088'], black: ['#302d2c', '#1b1819', '#77706e'], silver: ['#d5dae6', '#969dbb', '#ffffff'], honey: ['#ffb876', '#cf834c', '#fff6e4', '#ee8292'], peach: ['#f2b488', '#c97f5e', '#fff1e2'], blonde: ['#f0cd7c', '#bd8743', '#fff3c4'], red: ['#c2482f', '#76221f', '#ffa277'], blue: ['#4c7fc4', '#2a4684', '#b5dcff'] };
 /** First style named is the one worn at the start. eyes: [top, bottom] of the iris */
 export const LOOKS = {
-  boy: { styles: { cropped: 'Cropped', tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted' }, hair: 'black', skin: '#fbc9a2', eyes: ['#2f2d2c', '#75706b'], ex: 36, ew: 21.5, lid: [5.5, 9.8, .8, 7.4], lash: 3.5, girl: 0, iris: [6.7, 7.4], browY: 29, browW: 3.7, slant: -1, noseY: -38, mouthY: -68, mouthW: 17 },
-  girl: { styles: { long: 'Long', bob: 'Short' }, hair: 'honey', skin: '#ffd9c2', eyes: ['#701434', '#f2688a'], ex: 43, ew: 22, lid: [3.2, 13, 6.5, 15.2], lash: 4.6, girl: 1, iris: [13.6, 14.8], browY: 34, browW: 2.2, slant: .6, noseY: -26, mouthY: -59, mouthW: 15 },
+  boy: { styles: { cropped: 'Cropped', tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted', swept: 'Swept back', topknot: 'Topknot', tied: 'Tied back', curly: 'Curly' }, hair: 'black', skin: '#fbc9a2', eyes: ['#2f2d2c', '#75706b'], ex: 36, ew: 21.5, lid: [5.5, 9.8, .8, 7.4], lash: 3.5, girl: 0, iris: [6.7, 7.4], browY: 29, browW: 3.7, slant: -1, noseY: -38, mouthY: -68, mouthW: 17 },
+  girl: { styles: { long: 'Long', bob: 'Short', ponytail: 'Ponytail', twintails: 'Twin tails', braid: 'Side braid', bun: 'Bun', wavy: 'Wavy' }, hair: 'honey', skin: '#ffd9c2', eyes: ['#701434', '#f2688a'], ex: 43, ew: 22, lid: [3.2, 13, 6.5, 15.2], lash: 4.6, girl: 1, iris: [13.6, 14.8], browY: 34, browW: 2.2, slant: .6, noseY: -26, mouthY: -59, mouthW: 15 },
 };
 /** Clothes both can wear; the first is worn at the start. Each is cut in tools/hero. */
 export const OUTFITS = { adventurer: 'Adventurer', ranger: 'Ranger' };
+/** cuts that leave the forehead free of a fringe's shadow */
+const BARE = ['curtain', 'cropped', 'swept', 'topknot', 'tied'];
 const LINE = '#4a2a2c', rgb = s => new THREE.Color(s), gl = s => { const c = rgb(s); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; }, n1 = v => Number(v).toFixed(3);
 
 // ---------- cel shading ----------
@@ -122,7 +124,7 @@ if(t<.0){for(int i=0;i<2;i++){float f=u*(i==0?3.1:4.7)+float(i)*.37,id=floor(f),
  s=max(s,(1.-smoothstep(.0006,.0014,abs(o.x-g.x*k+0.)))*step(.001,k)*step(k,.999)*step(0.,e.x*e.x+1.)*(uPart.x==0.&&${K.girl}==0?.6:1.));}
 else{float w=fwidth(a)+1e-4,c=-.1+vA.y*.8;s=(1.-smoothstep(.0,.030*(1.-t)+w,abs(a-c)))*smoothstep(.30,.50,t)*(1.-smoothstep(.72,.93,t))*clamp(1.3-w*5.,0.,1.);}
 float y=h.y,glow_=0.;` + (K.girl ? `glow_=exp(-pow((h.y-.096+.010*abs(h.x)/.09)/.017,2.))*.42;float m=wave_(u*1.1),yc=.098-.010*abs(h.x)/.09-.006*m,wd=.0058*smoothstep(.10,.60,m)*(.5+.5*wave_(u*2.7+2.));ring_=(1.-smoothstep(wd*.75,wd,abs(y-yc)))*step(.0002,wd);` : `glow_=exp(-pow((y-.098+.10*abs(h.x+.012))/.012,2.))*.17;`) + `
-vec3 A_=uHairA;if(vA.w>.09)A_=mix(A_,uHairD,smoothstep(-.215,-.300,h.y+.012*sin(vA.y*9.)));vec3 c=mix(A_,uHairB*A_/max(uHairA,vec3(.02)),s*.75);c=mix(c,uHairC,max(ring_*.62,glow_)*(1.-s));dark_+=(gl_FrontFacing?0.:3.)+.10*vA.y;diffuseColor.rgb=c*mix(1.,.7,uWet);}`,
+vec3 A_=uHairA;if(vA.w>.09&&vA.w<1.)A_=mix(A_,uHairD,smoothstep(-.215,-.300,h.y+.012*sin(vA.y*9.)));vec3 c=mix(A_,uHairB*A_/max(uHairA,vec3(.02)),s*.75);c=mix(c,uHairC,max(ring_*.62,glow_)*(1.-s));if(vA.w>1.5)c=${gl(K.girl ? '#b8304a' : '#5b3a26')}*(.86+.14*sin(vA.y*40.));dark_+=(gl_FrontFacing?0.:3.)+.10*min(vA.y,1.);diffuseColor.rgb=c*mix(1.,.7,uWet);}`,
     out: '' }, .35);
   // shaded hair changes hue rather than just going darker
   { const old = hair.onBeforeCompile; hair.onBeforeCompile = s => { old(s); s.fragmentShader = s.fragmentShader.replace('vec3(1.)*(amb_*1.30', 'mix(vec3(1.),uHairB/max(uHairA,vec3(.02)),.72)*1.05*(amb_*1.30'); }; }
@@ -130,32 +132,44 @@ vec3 A_=uHairA;if(vA.w>.09)A_=mix(A_,uHairD,smoothstep(-.215,-.300,h.y+.012*sin(
   return { skin, face, over, gear, hair, cloth: gear, ink, lines: { skin: skinInk, face: faceInk, gear: gearInk, hair: hairInk } };
 }
 
+/** a packed file: its description, and a way to read the arrays in it */
+async function unpack(name) {
+  const r = await fetch(`data/${name}.json`); if (!r.ok) throw new Error(name + ' ' + r.status); const s = atob((await r.json()).hero), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+  const buf = a.buffer, n = new DataView(buf).getUint32(0, true); return { H: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), arr: d => { const a = new TYPES[d[2]](buf, n + 4 + d[0], d[1]); return d[3] ? Float32Array.from(a, v => v * d[3]) : a; } };
+}
+
 /** who: 'boy' or 'girl' */
 export async function makeHero({ q = {}, floorAt = () => 0, who = 'boy', style, colour, outfit } = {}) {
-  const L = LOOKS[who], [buf, cloth] = await Promise.all([fetch(`data/hero-${who}.json`).then(r => { if (!r.ok) throw new Error('hero ' + r.status); return r.json(); }).then(({ hero: t }) => { const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }), strip('hero_cloth.jpg', q.aniso || 4)]);
-  const n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), arr = d => { const a = new TYPES[d[2]](buf, n + 4 + d[0], d[1]); return d[3] ? Float32Array.from(a, v => v * d[3]) : a; }, mats = materials({ cloth }, { ...L, head: H.head.at, size: H.head.size });
+  const L = LOOKS[who], styles = Object.keys(L.styles), first = styles.includes(style) ? style : styles[0], combing = unpack(`hair-${who}-${first}`), [{ H, arr }, cloth] = await Promise.all([unpack('hero-' + who), strip('hero_cloth.jpg', q.aniso || 4), combing]);
+  const mats = materials({ cloth }, { ...L, head: H.head.at, size: H.head.size });
   const group = new THREE.Group(), bones = H.bones.map(b => { const o = new THREE.Bone(); o.name = b.n; return o; }), B = {}; group.rotation.order = 'YXZ';
   H.bones.forEach((b, i) => { const p = b.p < 0 ? [0, 0, 0] : H.bones[b.p].h; bones[i].position.set(b.h[0] - p[0], b.h[1] - p[1], b.h[2] - p[2]); (b.p < 0 ? group : bones[b.p]).add(bones[i]); B[b.n] = bones[i]; }); group.updateMatrixWorld(true); const skel = new THREE.Skeleton(bones), parts = {}, meshes = {};
-  const at = (a, k, norm) => new THREE.BufferAttribute(arr(a), k, norm);
-  const inks = [];
-  for (const p of H.parts) { const P = parts[p.name] = { ...p, pos: arr(p.P) }; for (const k of ['I', 'J', 'W']) P[k] = arr(p[k]); if (p.mat === 'none' || p.mat === 'cloth') continue;
+  function add(p, arr) { const at = (a, k, norm) => new THREE.BufferAttribute(arr(a), k, norm);
+    const P = parts[p.name] = { ...p, pos: arr(p.P) }; for (const k of ['I', 'J', 'W']) P[k] = arr(p[k]); if (p.mat === 'none' || p.mat === 'cloth') return;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P.pos, 3)); g.setIndex(new THREE.BufferAttribute(P.I, 1)); g.setAttribute('skinIndex', at(p.J, 4)); g.setAttribute('skinWeight', at(p.W, 4, true)); g.setAttribute('normal', at(p.N, 3)); g.setAttribute('aS', at(p.S, 3)); if (p.A) g.setAttribute('aA', at(p.A, 4)); if (p.C) g.setAttribute('aC', at(p.C, 3)); if (p.T) g.setAttribute('aT', at(p.T, 3)); if (p.mat === 'gear') { g.setAttribute('aR', g.attributes.position); g.setAttribute('aRN', g.attributes.normal); }
-    const both = [mats[p.mat], mats.lines[p.mat]].map((m, i) => { const e = new THREE.SkinnedMesh(g, m); group.add(e); e.bind(skel, new THREE.Matrix4()); e.frustumCulled = false; e.receiveShadow = !i; e.castShadow = !i; if (i) inks.push(e); return e; }); meshes[p.name] = P.mesh = both[0]; P.line = both[1];
+    const both = [mats[p.mat], mats.lines[p.mat]].map((m, i) => { const e = new THREE.SkinnedMesh(g, m); group.add(e); e.bind(skel, new THREE.Matrix4()); e.frustumCulled = false; e.receiveShadow = !i; e.castShadow = !i; return e; }); meshes[p.name] = P.mesh = both[0]; P.line = both[1];
     if (p.mat === 'face') { const e = new THREE.SkinnedMesh(g, mats.over); group.add(e); e.bind(skel, new THREE.Matrix4()); e.frustumCulled = false; e.renderOrder = 5; } }
+  for (const p of H.parts) add(p, arr);
+  // haircuts: the one worn is here from the start, the others follow quietly
+  const lines = {}, due = {}; let gone = false;
+  const have = st => due[st] ||= (st === first ? combing : unpack(`hair-${who}-${st}`)).then(f => { if (gone) return; for (const p of f.H.parts) { add(p, f.arr); const P = parts[p.name]; P.mesh.visible = P.line.visible = false; } lines[st] = f.H.line; }).catch(e => { delete due[st]; throw e; });
+  await have(first); setTimeout(async () => { for (const st of styles) { if (gone) return; await have(st).catch(() => { }); await new Promise(r => setTimeout(r, 250)); } }, 4000);
 
   const outer = new THREE.Group(); outer.add(group); const gait = makeGait(H, B, group, floorAt), face = makeFace(H, mats.ink), drape = makeDrape(H, parts, B, mats.cloth, group); outer.add(drape.group); outer.visible = false;
   const lag = new V3(), lagV = new V3(), was = new V3(), qi = new THREE.Quaternion(), head = new V3(), t1 = new V3(); let fresh = true;
-  const styles = Object.keys(L.styles), outfits = Object.keys(OUTFITS); let worn, dyed, dressed;
+  const outfits = Object.keys(OUTFITS); let worn, dyed, dressed;
   const hero = { who, look: L, styles, outfits, get outfit() { return dressed; }, get style() { return worn; }, get colour() { return dyed; }, group: outer, body: group, B, H, meshes, mats, gait, face, drape, head,
     /** s: { p feet position, yaw way to face, v velocity, ground on the ground?, look direction the player looks, cam camera position } */
     update(dt, s) { dt = Math.min(dt, .05); HOME.value += ((s.inside ? 1 : 0) - HOME.value) * (fresh ? 1 : 1 - Math.exp(-dt * 4)); outer.position.copy(s.p); gait.update(dt, s, fresh); outer.updateMatrixWorld(true); head.setFromMatrixPosition(B.head.matrixWorld); face.update(dt, s, gait, head, B);
       // the hair trails behind the head's own movement
       t1.copy(head).sub(was); if (fresh || t1.length() > 2) { t1.set(0, 0, 0); lag.set(0, 0, 0); lagV.set(0, 0, 0); } was.copy(head); if (dt > 0) { t1.multiplyScalar(-1 / dt * .015); t1.x += U.uWind.value.x * U.uGust.value * .10; t1.z += U.uWind.value.y * U.uGust.value * .10; t1.y = Math.max(-.12, Math.min(.12, t1.y)); if (t1.length() > .17) t1.setLength(.17); lagV.addScaledVector(t1.sub(lag), dt * 130).multiplyScalar(Math.exp(-dt * 9)); lag.addScaledVector(lagV, dt); }
       const far = s.cam ? s.cam.distanceTo(head) : 2; INK.value = Math.min(.0011 + far * .00055, .006); if (s.cam) face.watch(s.cam, B); const lg = LAG.value; B.head.getWorldQuaternion(qi).invert(); lg.copy(lag).applyQuaternion(qi); drape.update(dt, s, fresh); fresh = false; },
-    /** choose a haircut, a hair colour and clothes by name */
-    wear(st, col, fit = dressed) { dressed = outfits.includes(fit) ? fit : outfits[0]; for (const o of outfits) { const P = parts['gear-' + o]; P.mesh.visible = P.line.visible = o === dressed; } drape.wear(dressed); gait.armed = H.outfits[dressed].armed; worn = styles.includes(st) ? st : styles[0]; dyed = HAIRS[col] ? col : L.hair; for (const s of styles) { const on = s === worn, P = parts['hair-' + s]; P.mesh.visible = P.line.visible = on; } HAIRS[dyed].forEach((c, i) => mats.ink[['uHairA', 'uHairB', 'uHairC', 'uHairD'][i]].value.set(c)); if (!HAIRS[dyed][3]) mats.ink.uHairD.value.set(HAIRS[dyed][0]); mats.ink.uFringe.value = worn === 'curtain' || worn === 'cropped' ? 0 : 1; mats.ink.uPart.value.fromArray(H.head.part[worn]); },
+    /** resolves once a haircut can be worn */
+    have,
+    /** choose a haircut, a hair colour and clothes by name; a haircut that has not arrived yet leaves the present one on */
+    wear(st, col, fit = dressed) { dressed = outfits.includes(fit) ? fit : outfits[0]; for (const o of outfits) { const P = parts['gear-' + o]; P.mesh.visible = P.line.visible = o === dressed; } drape.wear(dressed); gait.armed = H.outfits[dressed].armed; worn = lines[st] ? st : worn || first; dyed = HAIRS[col] ? col : L.hair; for (const s in lines) { const on = s === worn, P = parts['hair-' + s]; P.mesh.visible = P.line.visible = on; } HAIRS[dyed].forEach((c, i) => mats.ink[['uHairA', 'uHairB', 'uHairC', 'uHairD'][i]].value.set(c)); if (!HAIRS[dyed][3]) mats.ink.uHairD.value.set(HAIRS[dyed][0]); mats.ink.uFringe.value = BARE.includes(worn) ? 0 : 1; mats.ink.uPart.value.fromArray(lines[worn]); },
     /** hand the memory back when another hero takes over */
-    dispose() { outer.traverse(o => { o.geometry?.dispose(); }); for (const m of [mats.skin, mats.face, mats.over, mats.gear, mats.hair, ...Object.values(mats.lines)]) m.dispose(); cloth.dispose(); skel.dispose(); },
+    dispose() { gone = true; outer.traverse(o => { o.geometry?.dispose(); }); for (const m of [mats.skin, mats.face, mats.over, mats.gear, mats.hair, ...Object.values(mats.lines)]) m.dispose(); cloth.dispose(); skel.dispose(); },
     /** forget the past after a jump across the world, so cloth and hair do not whip */
     reset() { fresh = true; } };
   hero.wear(style, colour, outfit); return hero; }

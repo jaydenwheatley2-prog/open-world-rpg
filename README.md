@@ -13,6 +13,7 @@ The map is 32 × 32 km with about 478 km² of land, ten regions, ten cities, 22 
 | ![Aldermoor at nightfall](docs/street.jpg) | ![Inside a tavern](docs/tavern.jpg) |
 | ![Port Coralis](docs/coralis.jpg) | ![Hanamori](docs/hanamori.jpg) |
 | ![The two heroes](docs/hero.jpg) | ![Haircuts and expressions](docs/faces.jpg) |
+| ![Her hairstyles](docs/hair-styles-girl.jpg) | ![His hairstyles](docs/hair-styles-boy.jpg) |
 
 ## Run it
 
@@ -26,7 +27,7 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 
 - **Map:** click a city or any spot to go there, drag to move, scroll to zoom, right-drag to turn.
 - **In the world:** drag to look, WASD to move, Shift to go faster, Space up, C down, F to walk or fly, M for the map.
-- **On foot** you see your character from behind. Drag to look around, scroll (or pinch) to bring the camera closer, all the way in to first person. WASD runs, Shift sprints, C strolls, Space jumps. V or the Face button turns the camera to the face, and 1 to 6 play expressions. G swaps between the boy and the girl, H changes the haircut and J the hair colour and K the clothes (adventurer or ranger); the browser remembers your choice. Walls stop you, open doors let you in, and stairs and ladders take you up.
+- **On foot** you see your character from behind. Drag to look around, scroll (or pinch) to bring the camera closer, all the way in to first person. WASD runs, Shift sprints, C strolls, Space jumps. V or the Face button turns the camera to the face, and 1 to 6 play expressions. G swaps between the boy and the girl, H changes the haircut (eight for the boy, seven for the girl) and J the hair colour and K the clothes (adventurer or ranger); the browser remembers your choice. Walls stop you, open doors let you in, and stairs and ladders take you up.
 - **Sound button:** taverns, smithies, markets, water, wind and rain. It starts silent.
 - **Scenes tab:** 31 ready-made views, each with its own hour and weather.
 - **Sky and detail tab:** weather, night of the moon, whether time passes, and Low, Medium or High detail. Use Low if it runs slowly.
@@ -74,7 +75,7 @@ After changing region positions, city sizes or land shape in `world.js` or `tool
 | Hair colours, eye shape (`lid`: height of the inner corner, top, outer corner and bottom), size and colour, skin, brows, mouth size | `HAIRS` and `LOOKS` at the top of `engine/hero.js` | reload |
 | Expressions | `MOODS` in `engine/hero-face.js` | reload |
 | Walk and run | the joint curves at the top of `engine/hero-gait.js` | reload |
-| Haircuts | one short function each in `tools/hero/hair.py`; list a new one in `STYLES` there and in `LOOKS` | rebuild |
+| Haircuts | one short function each in `tools/hero/hair.py`; list a new one in `STYLES` there and in `LOOKS`. Each gets its own `data/hair-*.json`: the one worn loads first, the rest follow | rebuild |
 | Head and face shape | the outline tables `TRACE`, `FRONT`, `TIP` (nose) and `SIZE` in `tools/hero/head.py` | rebuild |
 | Build and height | `SHAPE` and `HEIGHT` in `tools/hero/base.py` | rebuild |
 | Clothes and their colours | `COLOURS` and the pieces below it in `tools/hero/adventurer.py` for the adventurer's clothes, `PAINT` and the pieces below it in `tools/hero/outfit.py` for the ranger's | rebuild |

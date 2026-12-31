@@ -1,4 +1,4 @@
-"""Writes data/hero-boy.json or data/hero-girl.json: run  WHO=girl ARA3D=<ara3d-data>/assets python3 tools/hero/build.py"""
+"""Writes data/hero-boy.json or data/hero-girl.json, and one data/hair-*.json for each haircut: run  WHO=girl ARA3D=<ara3d-data>/assets python3 tools/hero/build.py"""
 import base64, json, os, struct, sys
 import numpy as np
 from base import *
@@ -40,8 +40,23 @@ import outfit
 extra = outfit.ranger(part)
 import adventurer
 extra['outfits']['adventurer'] = adventurer.build(part)
-top = json.dumps(dict(bones=[dict(n=n, p=PAR[i], h=[round(float(x), 5) for x in HEADS[i]], t=[round(float(x), 5) for x in TAILS[i]]) for i, n in enumerate(ORDER)], head=head.META, parts=parts, **extra)).encode()
-top += b' ' * (-len(top) % 4)
-# kept as text inside JSON, because some hosts do not serve binary files
-json.dump(dict(hero=base64.b64encode(struct.pack('<I', len(top)) + top + b''.join(blobs)).decode()), open(ROOT + f'/data/hero-{WHO}.json', 'w'))
-print(WHO, (len(top) + size) // 1024, 'KB', {p['name']: (p['P'][1] // 3, p['I'][1] // 3) for p in parts})
+blob = b''.join(blobs); LEN = dict(u1=1, i2=2, u2=2, u4=4)
+
+
+def save(name, ps, **head_):
+    """Packs some of the parts into a file of their own. Kept as text inside JSON, because some hosts do not serve binary files."""
+    out, n, qs = [], 0, []
+    for p in ps:
+        q = dict(p)
+        for k, v in p.items():
+            if isinstance(v, list) and len(v) > 2 and v[2] in LEN: c = blob[v[0]:v[0] + v[1] * LEN[v[2]]]; c += b'\0' * (-len(c) % 4); q[k] = [n] + v[1:]; out.append(c); n += len(c)
+        qs.append(q)
+    top = json.dumps(dict(**head_, parts=qs)).encode(); top += b' ' * (-len(top) % 4)
+    json.dump(dict(hero=base64.b64encode(struct.pack('<I', len(top)) + top + b''.join(out)).decode()), open(ROOT + f'/data/{name}.json', 'w')); print(name, (len(top) + n) // 1024, 'KB', {p['name']: (p['P'][1] // 3, p['I'][1] // 3) for p in ps})
+
+
+# every haircut has its own file, so that only the one worn has to be there at the start
+lines = head.META.pop('part')
+for p in parts:
+    if p['name'].startswith('hair-'): st = p['name'][5:]; save(f'hair-{WHO}-{st}', [p], line=lines[st])
+save(f'hero-{WHO}', [p for p in parts if not p['name'].startswith('hair-')], bones=[dict(n=n, p=PAR[i], h=[round(float(x), 5) for x in HEADS[i]], t=[round(float(x), 5) for x in TAILS[i]]) for i, n in enumerate(ORDER)], head=head.META, **extra)
