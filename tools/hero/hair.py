@@ -10,6 +10,12 @@ S, K = 20, 10                                                                   
 step = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 
+def full(q):
+    """The girl's hair stands higher and wider than her skull, as it is drawn."""
+    if not GIRL: return q
+    u = np.clip(q[:, 1] / .12, 0, 1); q = q.copy(); q[:, 0] *= 1.07 + .06 * u * u; q[:, 1] += .030 * u * u * (3 - 2 * u); return q
+
+
 class Style:
     """vol: height of the hair over the skull; front: how much of that is left over the forehead; part: the parting, from front to crown, as (x, z)."""
     def __init__(s, cloth, seed, vol, front, part): s.L = []; s.caps = []; s.r = np.random.default_rng(seed); s.cloth = cloth; s.vol = vol; s.front = front; s.part = part
@@ -59,7 +65,7 @@ class Style:
         P_, W_, N_, S_, A_, I_ = [], [], [], [], [], []; t = np.linspace(0, 1, S); th = np.arange(K) / K * 2 * np.pi
         def add(q, f, nn, A, blend):
             vol = q - (MID + [0, -.01, 0]); vol[:, 1] = np.where(q[:, 1] < 0, vol[:, 1] * .25, vol[:, 1]); vol /= np.linalg.norm(vol, axis=1, keepdims=True); soft = vol * (1 - blend[:, None]) + nn * blend[:, None]; soft /= np.linalg.norm(soft, axis=1, keepdims=True)
-            wp = world(q); f = f + sum(map(len, P_)); P_.append(wp); N_.append(soft); S_.append(nn); I_.append(f); A_.append(A)
+            wp = world(full(q)); f = f + sum(map(len, P_)); P_.append(wp); N_.append(soft); S_.append(nn); I_.append(f); A_.append(A)
             low = np.clip((-.13 - q[:, 1]) / .16, 0, 1) * .8; ww = np.zeros((len(q), NB)); ww[:, BONE['head']] = 1 - low; ww[:, BONE['spine01']] = low * .75; ww[:, BONE['neck01']] = low * .25; W_.append(ww)
         def web(R, C): i = np.arange(R * C).reshape(R, C); j = np.roll(i, -1, 1); f = np.stack([i[:-1], i[1:], j[1:], j[:-1]], -1).reshape(-1, 4); return np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]])
         for V in s.caps:
@@ -104,7 +110,7 @@ def cropped(cloth, seed):
     """Boy, references 5 and 6: cut short and close, the forehead bare under a ragged edge, with a few tufts standing on top."""
     s = Style(None, seed, .0125, .80, (.012, .050, .004, -.030)); j = lambda k: s.r.normal() * k
     s.cap(lambda a: np.interp(abs(a), [0, 35, 62, 90, 180], [.078, .070, .050, .034, .020]))
-    for a in np.linspace(96, 264, 15): s.lock((a, .06), (a + j(2), -.046 - .012 * (1 - abs(a - 180) / 84) + j(.003)), .0135, lift=-.009, thick=.18, flick=.001, sway=.01)
+    for a in np.linspace(120, 240, 12): s.lock((a, .06), (a + j(2), -.046 - .012 * (1 - abs(a - 180) / 84) + j(.003)), .0135, lift=-.009, thick=.18, flick=.001, sway=.01)
     for a in np.linspace(80, 280, 14): s.clump((a, .104), (a + j(3), np.interp(abs(a - 180), [0, 60, 80, 100], [-.028, -.020, .004, .024]) + j(.004)), .0185, 2, 8, .008, lift=-.002, thick=.2, flick=.003, turn=j(8), sway=.015)
     for a in np.linspace(76, 284, 11): s.clump(TUFT, (a + j(4), np.interp(abs(a - 180), [0, 70, 104], [.030, .038, .052]) + j(.005)), .0185, 2, 10, .010, mid=[(a, .092)], lift=.002, thick=.22, flick=.006, turn=j(14), sway=.02)
     for g in (1, -1): s.lock((g * 70, .085), (g * 71, -.020), .0110, lift=-.007, thick=.16, sway=.0, fine=1.9, fat=.7); s.clump((g * 58, .098), (g * 63, .022), .0135, 2, 6, .010, lift=-.001, thick=.2, sway=.01)

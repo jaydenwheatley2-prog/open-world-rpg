@@ -75,7 +75,7 @@ After changing region positions, city sizes or land shape in `world.js` or `tool
 | Expressions | `MOODS` in `engine/hero-face.js` | reload |
 | Walk and run | the joint curves at the top of `engine/hero-gait.js` | reload |
 | Haircuts | one short function each in `tools/hero/hair.py`; list a new one in `STYLES` there and in `LOOKS` | rebuild |
-| Head and face shape | the outline tables `WIDE`, `FRONT`, `TIP` (nose) and `SIZE` in `tools/hero/head.py` | rebuild |
+| Head and face shape | the outline tables `TRACE`, `FRONT`, `TIP` (nose) and `SIZE` in `tools/hero/head.py` | rebuild |
 | Build and height | `SHAPE` and `HEIGHT` in `tools/hero/base.py` | rebuild |
 | Clothes and their colours | `tools/hero/school.py` for the school clothes, `PAINT` and the pieces below it in `tools/hero/outfit.py` for the ranger's | rebuild |
 

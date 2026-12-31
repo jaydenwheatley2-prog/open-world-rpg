@@ -15,8 +15,8 @@ async function strip(f, aniso) { const im = await bitmap(f), n = im.width, k = i
 export const HAIRS = { brown: ['#8a5a3c', '#54301f', '#e2b088'], black: ['#2d2d35', '#15151b', '#5a5e70'], silver: ['#d5dae6', '#969dbb', '#ffffff'], honey: ['#f7bf80', '#cd8a55', '#fff4dc', '#ee8f9e'], peach: ['#f2b488', '#c97f5e', '#fff1e2'], blonde: ['#f0cd7c', '#bd8743', '#fff3c4'], red: ['#c2482f', '#76221f', '#ffa277'], blue: ['#4c7fc4', '#2a4684', '#b5dcff'] };
 /** First style named is the one worn at the start. eyes: [top, bottom] of the iris */
 export const LOOKS = {
-  boy: { styles: { cropped: 'Cropped', tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted' }, hair: 'black', skin: '#fbc9a2', eyes: ['#2c2e38', '#8f94a4'], ex: 37.5, ew: 20.5, up: 9.6, low: 7.4, tilt: 1.2, lash: 3.4, girl: 0, iris: [8.4, 8.8], browY: 20.5, browW: 4.4, slant: 1.4, noseY: -36, mouthY: -57.5, mouthW: 16 },
-  girl: { styles: { long: 'Long', bob: 'Short' }, hair: 'honey', skin: '#ffd9c2', eyes: ['#7a1b3c', '#f4809f'], ex: 38.5, ew: 21.5, up: 15.6, low: 12.6, tilt: 1.6, lash: 5.4, girl: 1, iris: [12.6, 15.2], browY: 27.5, browW: 1.8, slant: .6, noseY: -25, mouthY: -48.5, mouthW: 11 },
+  boy: { styles: { cropped: 'Cropped', tousled: 'Tousled', spiky: 'Wild', curtain: 'Parted' }, hair: 'black', skin: '#fbc9a2', eyes: ['#2c2e38', '#8f94a4'], ex: 36, ew: 21.5, up: 9.8, low: 7.4, tilt: 1.2, lash: 4.0, girl: 0, iris: [6.8, 7.6], browY: 29, browW: 4.4, slant: 1.4, noseY: -38, mouthY: -68, mouthW: 17 },
+  girl: { styles: { long: 'Long', bob: 'Short' }, hair: 'honey', skin: '#ffd9c2', eyes: ['#7a1b3c', '#f4809f'], ex: 43, ew: 22, up: 15.6, low: 12.6, tilt: 1.6, lash: 5.4, girl: 1, iris: [12.6, 15.2], browY: 34, browW: 1.8, slant: .6, noseY: -26, mouthY: -59, mouthW: 15 },
 };
 /** Clothes both can wear; the first is worn at the start. Each is cut in tools/hero. */
 export const OUTFITS = { school: 'School', ranger: 'Ranger' };
@@ -73,7 +73,7 @@ void eye_(inout vec3 c,vec2 p,float s,vec4 lid,vec2 brow){
 if(vF.z>.012){
  float bl=exp(-pow((ax-43.)/12.,2.)-pow((p.y+21.)/7.,2.));c=mix(c,vec3(1.,.36,.30),bl*(${n1(K.girl ? .34 : .05)}+.34*uMore.z));
  float ha=0.;for(int i=0;i<3;i++){float hx=ax-37.-float(i)*5.5-(p.y+21.)*.35;ha=max(ha,on_(abs(hx)-.5)*step(abs(p.y+21.),3.2));}c=mix(c,vec3(.80,.22,.18),ha*smoothstep(.3,.6,uMore.z)*.6);
- float zz=${n1(K.girl ? 33 : 26)}+6.*abs(fract(p.x/19.+.5)-.5)*2.+ax*.10;dark_+=2.*on_(zz-p.y)*uFringe;
+ float zz=${n1(K.girl ? 47 : 26)}+6.*abs(fract(p.x/19.+.5)-.5)*2.+ax*.10;dark_+=2.*on_(zz-p.y)*uFringe;
  ${K.girl ? 'c=mix(c,vec3(1.,.52,.40),on_(length((p-vec2(.6,' + n1(K.noseY + 2.5) + '))/vec2(2.6,3.6))-1.)*.55);c=mix(c,vec3(.62,.25,.20),on_(length((p-vec2(.4,' + n1(K.noseY - 2.5) + '))/vec2(1.3,.75))-1.)*.8);' : 'c=mix(c,vec3(.30,.12,.09),on_(abs(p.x-2.2+(p.y+' + n1(-K.noseY) + ')*.55)-.62*(1.-abs(p.y+' + n1(-K.noseY) + ')/3.4))*on_(abs(p.y+' + n1(-K.noseY) + ')-3.)*.85);'}
  float hw=${n1(K.mouthW)}*(1.+uMouth.z)*(1.-.52*uMouth.w),mx=p.x-uMore.y*2.,mv=clamp(mx/hw,-1.,1.),yc=${n1(K.mouthY)}+uMouth.y*${n1(K.girl ? 3.8 : 4.4)}*(mv*mv-.35)+uMore.y*mv*1.9,bow=pow(max(0.,1.-mv*mv),.55),o=uMouth.x;
  float yu=yc+o*bow*mix(1.5,5.,uMouth.w),yl=yc-o*bow*mix(11.5,9.,uMouth.w)*${n1(K.girl ? .85 : 1)};float im=on_(p.y-yu)*on_(yl-p.y)*on_(abs(mx)-hw)*smoothstep(.02,.09,o);

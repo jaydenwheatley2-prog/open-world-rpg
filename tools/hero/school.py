@@ -5,7 +5,7 @@ from head import neck_ring, world, O
 WHITE, NAVY, KNIT, CHECK, RED, SLATE, BLACK, TIGHTS, SHOE = map(hexa, ('#fbfaf7', '#3a4468', '#3f3e44', '#a3c0c9', '#a8323a', '#5b7080', '#26262c', '#34333c', '#4a2f2a'))
 x = np.abs(mid[:, 0]); y, z = mid[:, 1], mid[:, 2]; m = abs_(mid); front = z > NECK[2] - .01
 fore = (m - ELBOW) @ (WRIST - ELBOW) / np.linalg.norm(WRIST - ELBOW) ** 2
-WAIST, HIP = J['spine04'][1] + .02, J['upperleg01.L'][1]; BELT = WAIST - .055; COLLAR_Y = NECK[1] + (.018 if GIRL else .012)
+WAIST, HIP = J['spine04'][1] + .02, J['upperleg01.L'][1]; BELT = WAIST - .055; COLLAR_Y = NECK[1] + (.010 if GIRL else .004)
 body = (REG >= 1) & (REG <= 5); arms = (REG == 5) | ((REG == 4) & (m[:, 0] > SHOULDER[0] + .03)); trunk = body & (REG != 5) & (m[:, 0] < SHOULDER[0] + .03)
 
 
@@ -77,7 +77,7 @@ def build(part):
     vee = lambda top, w, deep: front & (x < w * np.clip((y - deep) / (top - deep), 0, 9)) & (y > deep)
     s = add(cut(np.nonzero(trunk & (y > NECK[1] - .22) & (y < neckY))[0], .0085, 14), LINEN, WHITE)
     k = add(even(cut(np.nonzero(trunk & (y > HIP - .045) & (REG != 1) & ~vee(NECK[1] - .02, .062, NECK[1] - .165))[0], lambda p: .015 + .006 * np.clip((HIP + .06 - p[:, 1]) / .08, 0, 1), 40, free=30)), WOOL, KNIT, hem=.005); fr = Front(s, k)
-    collar(WHITE, .034); tie(Front(s), RED, COLLAR_Y - .014, NECK[1] - .172, .017, .004)
+    collar(WHITE, .034); tie(Front(s), RED, COLLAR_Y - .014, NECK[1] - .172, .017, .009)
     gap = lambda y_: .034 + .030 * np.clip((y_ - (WAIST + .05)) / .22, 0, 1) + .020 * np.clip((WAIST - .02 - y_) / .12, 0, 1)
     def cloth(p):
         s_ = np.abs(p[:, 0]) > SHOULDER[0] + .06; return np.where(s_, .012 + .003 * folds(p, 40, 3), .0245 + .012 * np.clip((WAIST - p[:, 1]) / .12, 0, 1) + .003 * folds(p, 26, 5))

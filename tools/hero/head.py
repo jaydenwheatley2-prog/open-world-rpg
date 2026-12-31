@@ -1,4 +1,4 @@
-"""Sculpts the anime head: smooth cheeks, a pointed chin, a small sharp nose, ears and a slim neck.
+"""Sculpts the anime head: an outline fitted to a traced one, a small sharp nose, ears and a slim neck.
 Eyes, brows and mouth are not modelled; engine/hero.js draws them as ink on this surface.
 All numbers are in head units (metres at size 1), measured from a point level with the eyes on the head's axis."""
 import numpy as np
@@ -6,18 +6,20 @@ from scipy.interpolate import PchipInterpolator as curve
 from base import *
 
 EYE = JOINT('eye.L'); NECK = JOINT('neck01'); COLLAR = NECK[1] + .035
-SIZE = 1.25 if GIRL else 1.21
-O = np.array([0, EYE[1] + (.006 if GIRL else .016), JOINT('head')[2] + .010])        # where the head's own zero sits on the body
+SIZE = 1.30 if GIRL else 1.22
+O = np.array([0, EYE[1] + (.052 if GIRL else .062), JOINT('head')[2] + .010])        # where the head's own zero sits on the body
 world = lambda p: p * SIZE + O
 
-# height: half width seen from the front. Up close the nearer middle of a face looks bigger than its sides, so the cheeks and jaw are kept broad
-WIDE = {-.090: 0, -.0888: .0125, -.086: .0215, -.079: .0345, -.068: .0482, -.056: .0588, -.042: .0668, -.025: .0722, .0: .0755, .03: .0772, .045: .0770, .075: .0705, .095: .0535, .108: .0310, .1135: .0130, .115: 0}
-if GIRL: WIDE = {-.082: 0, -.0808: .0088, -.0772: .0185, -.069: .0325, -.058: .0470, -.046: .0592, -.032: .0686, -.015: .0742, .005: .0762, .03: .0770, .045: .0762, .075: .0695, .095: .0530, .108: .0310, .1135: .0130, .115: 0}
-LOW = min(WIDE)
+# The outline of the lower face as a camera SEEN metres away sees it: (depth below the eyes, half width), level with the eyes first, chin last
+SEEN = 1.0 / SIZE
+if GIRL: HALF, CHIN, TRACE = .0762, .1050, [(0, 1), (.17, 1), (.34, .982), (.49, .916), (.587, .856), (.682, .746), (.777, .563), (.871, .319), (.935, .175), (.972, .098), (.991, .045), (1, 0)]
+else: HALF, CHIN, TRACE = .0765, .1240, [(0, 1), (.15, 1), (.30, .975), (.43, .915), (.52, .870), (.60, .810), (.70, .695), (.78, .575), (.86, .415), (.93, .250), (.965, .155), (.990, .070), (1, 0)]
+LOW = -CHIN * .915
+WIDE = {**{LOW * d: HALF * w for d, w in TRACE}, .03: .0772, .045: .0768, .075: .0702, .095: .0533, .108: .0310, .1135: .0130, .115: 0}
 # height: how far forward the profile reaches (without the nose), and how far back
 FRONT = {LOW: .062, LOW + .005: .0755, LOW + .015: .0782, LOW + .027: .0772, LOW + .036: .0796, -.034: .0812, -.02: .0805, 0: .0798, .02: .0838, .05: .0862, .075: .0780, .095: .0580, .108: .0320, .115: -.004}
 BACK = {LOW: .054, LOW + .005: .043, LOW + .015: .028, LOW + .028: .008, LOW + .040: -.018, LOW + .048: -.045, -.024: -.066, -.005: -.084, .03: -.097, .06: -.093, .085: -.071, .105: -.036, .115: -.006}
-TIP = -.025 if GIRL else -.036                       # the tip of the nose
+TIP = -.025 if GIRL else -.038                       # the tip of the nose
 NOSE = {TIP - .017: 0, TIP - .011: .02, TIP - .007: .25, TIP - .003: .92, TIP: 1, TIP + .006: .78, TIP + .018: .38, TIP + .032: .10, TIP + .046: 0}
 NOSE_OUT, NOSE_WIDE = (.0092, .0055) if GIRL else (.0118, .0062)
 JAW_Y = LOW + .030                                   # below this the skin follows the opening mouth
@@ -31,6 +33,14 @@ def f(t):
 w_, zf_, zb_, nose_ = f(WIDE), f(FRONT), f(BACK), f(NOSE)
 
 
+fit_ = lambda y: 1.
+def trace():
+    """Narrows or widens the head, by height as seen, until its outline is TRACE. A near camera bends the plain cross sections, so this is measured, not computed."""
+    global fit_
+    p = skull(np.linspace(LOW, .06, 1500)[:, None], np.linspace(-np.pi, np.pi, 720)[None], False); k = SEEN / (SEEN - p[..., 2]); X, Y = np.abs(p[..., 0] * k).ravel(), (p[..., 1] * k).ravel(); c = Y.min(); d = np.linspace(0, .985, 60)
+    have = np.array([X[np.abs(Y - c * q) < .0006].max() for q in d]); want = HALF * curve(*np.array(TRACE).T)(d); g = np.clip(want / have, .5, 1.7); g = np.r_[1, 1, g, g[-1]]; h_ = np.r_[-.06, -.03, d * -c, .2]; s = curve(h_, g); fit_ = lambda y: s(np.clip(-y, -.06, .2)); return c, have, want
+
+
 def skull(y, a, detail=True):
     """Points at height y, turned a from straight ahead."""
     y, a = np.broadcast_arrays(y, a); zf, zb = zf_(y), zb_(y); m = zb + (zf - zb) * np.clip(.42 + (y + .06) * .6, .36, .50); s, c = np.sin(a), np.cos(a); e = 2 / (2.0 + .75 * np.clip((y + .085) / .04, 0, 1) * np.clip((.06 - y) / .03, 0, 1))
@@ -38,10 +48,11 @@ def skull(y, a, detail=True):
     if detail:
         front = np.clip(c * 3, 0, 1); z = z + front * NOSE_OUT * nose_(y) * np.exp(-np.abs(x / (NOSE_WIDE * (.75 + .45 * nose_(y)))) ** 1.7)
         z = z - front * .0032 * np.exp(-((np.abs(x) - .036) / .020) ** 2 - ((y + .001) / .013) ** 2) + front * .0012 * np.exp(-(x / .012) ** 2 - ((y - LOW - .022) / .004) ** 2)
-    return np.stack([x, y, z], -1)
+    return np.stack([x * fit_(y * SEEN / (SEEN - z)), y, z], -1)
 
 
-NECK_R = (.045, .046) if GIRL else (.055, .055)
+SEEN_LOW, *_ = trace()
+NECK_R = (.042, .044) if GIRL else (.055, .055)
 def neck_ring(y, th, grow=0.):
     """Points round the neck at height y (in the world), let out by grow."""
     lo, hi = COLLAR - .05, O[1] - .015; v = (y - lo) / (hi - lo); k = 1 + .30 * np.clip(1 - v * 3.2, 0, 1) ** 2; z = NECK[2] + (O[2] - .012 - NECK[2]) * np.minimum(v * 1.25, 1) + .004
