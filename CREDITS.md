@@ -31,4 +31,6 @@ The other materials, the cloud noise, and the palm and fern leaves are generated
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+**The hero's body, face shapes, eyes, teeth, and the skin, eye, brow and lash textures** are made from the [MakeHuman](http://www.makehumancommunity.org) base mesh, targets and system assets, released under CC0 1.0 (Copyright Data Collection AB, Joel Palmius, Jonas Hauquier). They came through the npm package `ara3d-data` 1.4.0. His clothes, hair, cloth textures and all his movement are made by the code in this repository.
+
 **[Three.js](https://threejs.org)** 0.170.0 (MIT) is loaded from jsDelivr when the page opens.

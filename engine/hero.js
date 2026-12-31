@@ -1,0 +1,82 @@
+// The hero: loads the body built by tools/hero, dresses it in materials that share the world's light, and brings it to life.
+// Motion is worked out here each frame (no recordings): gaits.js moves the bones, face.js the face, drape.js the cloak and skirt.
+import * as THREE from 'three';
+import { U, V3, lit } from './air.js';
+import { makeGait } from './hero-gait.js';
+import { makeFace } from './hero-face.js';
+import { makeDrape } from './hero-drape.js';
+
+const TYPES = { f4: Float32Array, u1: Uint8Array, u2: Uint16Array, i2: Int16Array, u4: Uint32Array };
+const bitmap = async f => createImageBitmap(await (await fetch('textures/' + f)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+async function picture(f, aniso, srgb = true) { const im = await bitmap(f), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }
+async function strip(f, aniso) { const im = await bitmap(f), n = im.width, k = im.height / n, c = document.createElement('canvas'); c.width = n; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const t = new THREE.DataArrayTexture(new Uint8Array(g.getImageData(0, 0, n, im.height).data.buffer), n, n, k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; }
+
+// Light that soaks into skin and leaves a little further round, redder than it went in.
+const SOAK = `{float nl_=dot(normal,normalize((viewMatrix*vec4(uKey,0.)).xyz));float w_=smoothstep(-.42,.28,nl_)-smoothstep(-.02,.55,nl_);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.27,.14)*uSunC*csm()*cloudShade(vW)*texture2D(uShade,muv(vW.xz)).r*max(w_,0.)*.10;}`;
+
+// Candles and hearths indoors, street lamps and fires at night.
+const HOME = { value: 0 }, FIRE = `{vec3 fn_=normalize((vec4(normal,0.)*viewMatrix).xyz);float hang_=.55+.45*dot(fn_,normalize(vec3(.35,.75,.5))),lamp_=townAt(vW.xz).b*smoothstep(.3,.9,uNight+uStorm*.35)*(1.-uHome)*(.35+.65*(.5+.5*fn_.y));totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.68,.44)*uLamp*ao_*(uHome*hang_*.52+lamp_*1.7)+diffuseColor.rgb*uAmb*uNight*(1.-uHome)*.9*ao_;ao_*=mix(1.,.30,uHome);}`;
+const glowing = (o, v, f) => lit(o, v, { ...f, uniforms: { ...f.uniforms, uHome: HOME }, head: 'uniform float uHome,uLamp;' + (f.head || ''), glow: (f.glow || '') + FIRE });
+
+function materials(tex, q) {
+  const a2c = (q.msaa || 0) > 1, wetSkin = 'roughnessFactor=mix(roughnessFactor,.22,uWet*.7);';
+  const skin = glowing({ map: tex.skin, roughness: .5 }, { key: 'heroskin', end: 'vR=position;', head: 'varying vec3 vR;' }, { key: 'heroskin', head: 'varying vec3 vR;', color: 'float lum_=dot(diffuseColor.rgb,vec3(.3,.6,.1));',
+    rough: `roughnessFactor=mix(.56,.40,smoothstep(.02,.0,abs(vR.x)-.012)*step(1.5,vR.y));{float lip_=smoothstep(.12,.30,(diffuseColor.r-diffuseColor.g)/max(diffuseColor.r,.05)-.34);roughnessFactor=mix(roughnessFactor,.34,lip_);}${wetSkin}`,
+    normal: `{float f_=exp(-D*.7);if(f_>.03){vec2 p_=vec2(atan(vR.x,vR.z+.0)*.11,vR.y);vec2 q_=p_*46.;vec2 g_=(texture2D(uNoise,q_).rg-.5)+(texture2D(uNoise,q_*2.7+.3).ba-.5)*.8;normal=normalize(normal+(viewMatrix*vec4(g_.x,g_.y,g_.x*.5,0.)).xyz*.11*f_);}}`, glow: SOAK });
+  const eye = glowing({ map: tex.eye, roughness: .06 }, { key: 'heroeye', head: 'varying vec3 vR;', end: 'vR=(modelMatrix*vec4(0.,1.,0.,0.)).xyz;' }, { key: 'heroeye', head: 'varying vec3 vR;uniform float uLid;', uniforms: { uLid: { value: 0 } }, color: 'diffuseColor.rgb*=.92;', rough: `{vec3 n_=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz);ao_=mix(.34,1.,smoothstep(.62,-.15,dot(n_,normalize(vR))));diffuseColor.rgb*=mix(.5,1.,ao_);}`, glow: '{vec3 r_=reflect(-normalize(vViewPosition),normal);vec3 k_=normalize((viewMatrix*vec4(normalize(uKey+vec3(0.,.35,0.)),0.)).xyz);totalEmissiveRadiance+=(uAmb*1.5+uSunC*.25+vec3(1.,.6,.3)*uLamp*uHome*.5)*smoothstep(.955,.985,dot(r_,k_));}' });
+  const brow = (u0, col) => { const m = glowing({ map: tex.brow, color: col, roughness: .65, side: THREE.DoubleSide, transparent: true, depthWrite: false }, { key: 'herobrow' }, { key: 'herobrow' + u0, head: '', color: `diffuseColor=vec4(diffuse,texture2D(map,vec2(vMapUv.x*.5+${u0},vMapUv.y)).r*1.15);diffuseColor.a=min(diffuseColor.a,1.);`, post: 'gl_FragColor.a=diffuseColor.a;' }); return m; };
+  const teeth = glowing({ map: tex.teeth, roughness: .25 }, { key: 'heroteeth', head: 'varying vec3 vR;', end: 'vR=position;' }, { key: 'heroteeth', head: 'varying vec3 vR;', color: 'diffuseColor.rgb*=vec3(1.62,1.5,1.32);', rough: 'ao_=smoothstep(TBACK,TBACK+.030,vR.z);ao_=.12+.75*ao_*ao_;diffuseColor.rgb*=ao_;' }); teeth.defines.TBACK = '.085';
+  const tongue = glowing({ color: 0x8a3a38, roughness: .3 }, { key: 'herotongue' }, { key: 'herotongue', rough: 'ao_=.35;' });
+
+  const GV = { key: 'herogear', head: 'attribute vec3 aR,aRN,aC;attribute vec4 aA;varying vec3 vR,vRN,vC_;varying vec4 vA;', end: 'vR=aR;vRN=aRN;vC_=aC;vA=aA;' };
+  const gear = glowing({ side: THREE.DoubleSide }, GV, { key: 'herogear', uniforms: { uCloth: { value: tex.cloth } }, head: `uniform sampler2DArray uCloth;varying vec3 vR,vRN,vC_;varying vec4 vA;float sheen_;vec3 dn_;float hg_,rg_,mt_;
+vec4 tri_(float l,float s){vec3 w=pow(abs(normalize(vRN)),vec3(5.));w/=w.x+w.y+w.z;vec4 o=vec4(0.);vec3 p=vR*s;dn_=vec3(0.);if(w.x>.05){vec4 t=texture(uCloth,vec3(p.zy,l));o+=t*w.x;dn_+=vec3(0.,t.g-.5,t.r-.5)*w.x;}if(w.y>.05){vec4 t=texture(uCloth,vec3(p.xz,l));o+=t*w.y;dn_+=vec3(t.r-.5,0.,t.g-.5)*w.y;}if(w.z>.05){vec4 t=texture(uCloth,vec3(p.xy,l));o+=t*w.z;dn_+=vec3(t.r-.5,t.g-.5,0.)*w.z;}return o;}`,
+    color: `{int k=int(vA.x+.5);float e=vA.y;int tag=int(vA.w+.5);sheen_=0.;mt_=0.;vec3 c=vC_;float l=1.,s=14.,b=1.;rg_=.85;if(k==0){l=0.;s=6.5;rg_=.52;b=1.3;}else if(k==4){l=0.;s=9.;rg_=.74;b=1.;}else if(k==1){sheen_=1.;b=1.1;}else if(k==2){l=2.;s=16.;b=1.1;sheen_=.35;}else if(k==3){l=3.;s=5.;rg_=.3;mt_=1.;b=.6;}else if(k==7){l=3.;rg_=.08;b=.1;}
+vec4 t=tri_(l,s);hg_=t.b;dn_*=b*exp(-D*.12);float big=texture2D(uNoise,vR.xy*1.7+vR.z).r,fine=texture2D(uNoise,vR.xy*9.+vR.zz*7.).g;
+if(k==0||k==4){c*=.62+.55*hg_+.35*(big-.5);float worn=smoothstep(.022,.0,e)*.55+smoothstep(.62,.8,big*.6+fine*.5)*.35;c=mix(c,c*1.75+.012,worn*(k==0?.8:.5));rg_+=.16*(fine-.5)-.10*worn;}else if(k==1||k==2)c*=(.70+.6*hg_)*(.84+.32*big);else if(k==3){c*=.75+.4*big;c=mix(c,c*vec3(.28,.24,.2),smoothstep(.55,.8,fine)*.5);rg_+=.35*smoothstep(.45,.8,fine);}
+float dash=step(.38,fract((vR.x*.7+vR.y+vR.z*.7)*95.));if((tag==1||tag==2)&&k==0){float st=smoothstep(.0016,.0008,abs(e-.0105))*dash;c=mix(c,vec3(.42,.30,.14),st*.9);dn_*=1.-st;c*=1.-.45*smoothstep(.0035,.0,abs(e-.0105))*(1.-st);}
+if(tag==3||tag==4){float w0=tag==4?.030:.020;float in_=step(e,w0)*step(.0035,e);if(in_>.5){float y=(e-.0035)/(w0-.0035),x=(vR.x+vR.y*.6+vR.z)*46.;x=tag==4?vR.x*40.+vR.y*40.:x;float kn=smoothstep(.22,.10,abs(y-.5-.30*sin(x*3.1416)))+smoothstep(.22,.10,abs(y-.5+.30*sin(x*3.1416)));float rim=step(y,.10)+step(.90,y);float g=clamp(kn+rim,0.,1.);c=mix(c*.55,vec3(.46,.29,.085)*(.7+.6*hg_),g);rg_=mix(rg_,.42,g);mt_=g*.45;sheen_*=1.-g;}}
+if(!gl_FrontFacing&&(k==1)){c*=.62;}
+c*=mix(1.,.55,uWet*step(float(k),2.5)*(1.-mt_));rg_=mix(rg_,rg_*.5,uWet*.8);diffuseColor.rgb=c;}`,
+    normal: `{vec3 d_=(vec4(dn_,0.)).xyz;vec3 t_=normalize(cross(normal,abs(normal.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b_=cross(normal,t_);normal=normalize(normal-(t_*(d_.x+d_.z)+b_*d_.y)*1.5);}`, rough: `roughnessFactor=clamp(rg_,.06,1.);ao_=vA.z*(.75+.25*hg_);`, glow: `metalnessFactor=mt_;{float f_=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);totalEmissiveRadiance+=diffuseColor.rgb*(uAmb*1.2+uSunC*.12*csm())*f_*sheen_*1.1*vA.z;}` });
+
+  // hair: two bands of shine sliding along the strands, and light glowing through the thin outer locks
+  const hair = glowing({ map: tex.hair, alphaTest: a2c ? .02 : .34, side: THREE.DoubleSide, alphaToCoverage: a2c, roughness: .62 }, { key: 'herohair', head: 'attribute vec4 aA;attribute vec3 aT;uniform vec3 uLag;varying vec4 vA;varying vec3 vT;',
+    begin: '{float k_=aA.x*aA.x*aA.w*3.2;transformed+=(uLag+vec3(sin(uT*2.1+aA.y*3.+position.x*9.),0.,cos(uT*1.7+aA.y*4.+position.y*7.))*(.006+.020*uGust))*k_*(.7+.3*aA.z);}', end: `vA=aA;vec3 tt_=aT;
+#ifdef USE_SKINNING
+tt_=(skinMatrix*vec4(tt_,0.)).xyz;
+#endif
+vT=normalize((modelViewMatrix*vec4(tt_,0.)).xyz);`, uniforms: { uLag: { value: new V3() } } }, { key: 'herohair' + (a2c ? 'c' : ''), head: 'varying vec4 vA;varying vec3 vT;', color: `float hv_,cov_;{vec4 h_=texture2D(map,vMapUv);hv_=h_.r;float lod_=max(0.,log2(max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*1024.));cov_=h_.a*(1.+lod_*.22)*smoothstep(-.015,.045,vA.x-(h_.g-.35)*.075);diffuseColor.a=${a2c ? 'clamp((cov_-.36)/max(fwidth(cov_),.05)+.5,0.,1.)' : 'cov_'};vec3 a_=vec3(.050,.0235,.0105),b_=vec3(.185,.092,.040);diffuseColor.rgb=mix(a_,b_,clamp(hv_*hv_*.85+vA.y*.08+vA.x*.20-.05,0.,1.))*(.45+.55*h_.g)*mix(.42,1.,smoothstep(0.,.3,vA.x+vA.z*.25));diffuseColor.rgb*=mix(1.,.55,uWet);}`,
+    rough: 'ao_=mix(.45,1.,smoothstep(.0,.55,vA.x*.6+vA.z*.6));', normal: 'if(!gl_FrontFacing)normal=-normal;normal=normalize(normal);', glow: `{vec3 L_=normalize((viewMatrix*vec4(uKey,0.)).xyz),V_=normalize(vViewPosition),H_=normalize(L_+V_),N_=normal;float sh_=csm()*cloudShade(vW)*texture2D(uShade,muv(vW.xz)).r,j_=(hv_-.55)*.24;vec3 t1=normalize(vT+N_*(.10+j_)),t2=normalize(vT+N_*(-.14+j_));float a1=dot(t1,H_),a2=dot(t2,H_);float s1=pow(sqrt(max(0.,1.-a1*a1)),mix(110.,190.,uWet)),s2=pow(sqrt(max(0.,1.-a2*a2)),26.);float w_=smoothstep(-.25,.45,dot(N_,L_));vec3 k_=vec3(.30,.27,.24)*s1*.26*(1.+uWet)+vec3(.62,.33,.15)*s2*.085;totalEmissiveRadiance+=k_*uSunC*sh_*w_*(.35+.65*hv_)*ao_;float back_=pow(max(dot(-L_,V_),0.),4.)*vA.x;totalEmissiveRadiance+=vec3(.42,.20,.075)*uSunC*sh_*back_*.32;float e_=dot(vT,V_);totalEmissiveRadiance+=diffuseColor.rgb*uAmb*pow(sqrt(max(0.,1.-e_*e_)),12.)*.7*ao_;}` });
+  return { skin, eye, brow: brow('0.', 0x120a06), lash: brow('.5', 0x070404), teeth, tongue, gear, hair, cloth: gear };
+}
+
+export async function makeHero({ q = {}, floorAt = () => 0 } = {}) {
+  const an = q.aniso || 4, [buf, skin, eye, brow, teeth, hair, cloth] = await Promise.all([fetch('data/hero.bin').then(r => { if (!r.ok) throw new Error('hero.bin ' + r.status); return r.arrayBuffer(); }), picture('hero_skin.jpg', an), picture('hero_eye.jpg', an), picture('hero_brow.png', an, false), picture('hero_teeth.jpg', 1), picture('hero_hair.webp', an, false), strip('hero_cloth.jpg', an)]);
+  const n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), arr = d => { const a = new TYPES[d[2]](buf, n + 4 + d[0], d[1]); return d[3] ? Float32Array.from(a, v => v * d[3]) : a; }, mats = materials({ skin, eye, brow, teeth, hair, cloth }, q);
+  const group = new THREE.Group(), bones = H.bones.map(b => { const o = new THREE.Bone(); o.name = b.n; return o; }), B = {}; group.rotation.order = 'YXZ';
+  H.bones.forEach((b, i) => { const p = b.p < 0 ? [0, 0, 0] : H.bones[b.p].h; bones[i].position.set(b.h[0] - p[0], b.h[1] - p[1], b.h[2] - p[2]); (b.p < 0 ? group : bones[b.p]).add(bones[i]); B[b.n] = bones[i]; }); group.updateMatrixWorld(true); const skel = new THREE.Skeleton(bones), parts = {}, meshes = {};
+  const at = (a, k, norm) => new THREE.BufferAttribute(arr(a), k, norm);
+  for (const p of H.parts) { const P = parts[p.name] = { ...p, pos: arr(p.P) }; for (const k of ['I', 'J', 'W', 'weld', 'A']) if (p[k]) P[k] = arr(p[k]); P.shapes = {}; for (const f in p.F || {}) P.shapes[f] = { i: arr(p.F[f][0]), d: arr(p.F[f][1]) }; if (p.mat === 'none' || p.mat === 'cloth') continue;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P.pos, 3)); g.setIndex(new THREE.BufferAttribute(P.I, 1)); g.setAttribute('skinIndex', at(p.J, 4)); g.setAttribute('skinWeight', at(p.W, 4, true)); if (p.UV) { const uv = arr(p.UV); for (let i = 1; i < uv.length; i += 2) uv[i] = 1 - uv[i]; g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+    if (p.N) g.setAttribute('normal', at(p.N, 3)); else g.setAttribute('normal', new THREE.BufferAttribute(shade(P, P.pos), 3)); if (p.A) g.setAttribute('aA', at(p.A, 4)); if (p.C) g.setAttribute('aC', at(p.C, 3)); if (p.T) g.setAttribute('aT', at(p.T, 3)); if (p.mat === 'gear') { g.setAttribute('aR', g.attributes.position); g.setAttribute('aRN', g.attributes.normal); }
+    let e; if (p.mat === 'eye') { const c = H.eyes[p.name === 'eyeL' ? 0 : 1], h = H.bones.find(b => b.n === 'head').h; for (let i = 0; i < P.pos.length; i += 3) for (let k = 0; k < 3; k++) P.pos[i + k] -= c[k]; g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); e = new THREE.Mesh(g, mats.eye); e.position.set(c[0] - h[0], c[1] - h[1], c[2] - h[2]); B.head.add(e); } else { e = new THREE.SkinnedMesh(g, mats[p.mat]); group.add(e); e.bind(skel, new THREE.Matrix4()); }
+    e.frustumCulled = false; e.receiveShadow = true; e.castShadow = ['face', 'hands', 'gear', 'hair'].includes(p.name); if (p.mat === 'brow' || p.mat === 'lash') e.renderOrder = 1; meshes[p.name] = P.mesh = e; }
+  { const z = parts.teeth.pos; let m = -9; for (let i = 2; i < z.length; i += 3) m = Math.max(m, z[i]); mats.teeth.defines.TBACK = (m - .032).toFixed(4); }
+
+  const outer = new THREE.Group(); outer.add(group); const gait = makeGait(H, B, group, floorAt), face = makeFace(H, parts, meshes, shade), drape = makeDrape(H, parts, B, mats.cloth, group); outer.add(drape.group); outer.visible = false;
+  const lag = new V3(), lagV = new V3(), was = new V3(), qi = new THREE.Quaternion(), head = new V3(), t1 = new V3(); let fresh = true;
+  const hero = { group: outer, body: group, B, H, meshes, mats, gait, face, drape, head,
+    /** s: { p feet position, yaw way to face, v velocity, ground on the ground?, look direction the player looks, cam camera position } */
+    update(dt, s) { dt = Math.min(dt, .05); HOME.value += ((s.inside ? 1 : 0) - HOME.value) * (fresh ? 1 : 1 - Math.exp(-dt * 4)); outer.position.copy(s.p); gait.update(dt, s, fresh); outer.updateMatrixWorld(true); head.setFromMatrixPosition(B.head.matrixWorld); face.update(dt, s, gait, head, B, group);
+      // the hair trails behind the head's own movement
+      t1.copy(head).sub(was); if (fresh || t1.length() > 2) { t1.set(0, 0, 0); lag.set(0, 0, 0); lagV.set(0, 0, 0); } was.copy(head); if (dt > 0) { t1.multiplyScalar(-1 / dt * .015); t1.x += U.uWind.value.x * U.uGust.value * .10; t1.z += U.uWind.value.y * U.uGust.value * .10; t1.y = Math.max(-.12, Math.min(.12, t1.y)); if (t1.length() > .17) t1.setLength(.17); lagV.addScaledVector(t1.sub(lag), dt * 130).multiplyScalar(Math.exp(-dt * 9)); lag.addScaledVector(lagV, dt); }
+      const lg = hairLag; B.head.getWorldQuaternion(qi).invert(); lg.copy(lag).applyQuaternion(qi); drape.update(dt, s, fresh); fresh = false; },
+    /** forget the past after a jump across the world, so cloth and hair do not whip */
+    reset() { fresh = true; } };
+  const hairLag = hairUniform(mats.hair); return hero; }
+const hairUniform = m => { const v = new V3(), old = m.onBeforeCompile; m.onBeforeCompile = s => { old(s); s.uniforms.uLag = { value: v }; }; return v; };
+
+/** Smooth normals that ignore texture seams. */
+export function shade(P, pos, out) { const n = pos.length / 3, w = P.weld, I = P.I, o = out || new Float32Array(n * 3); o.fill(0); for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [I[i], I[i + 1], I[i + 2]]) { const j = (w ? w[k] : k) * 3; o[j] += x; o[j + 1] += y; o[j + 2] += z; } }
+  for (let i = 0; i < n; i++) { const j = (w ? w[i] : i) * 3; if (j !== i * 3) continue; const l = Math.hypot(o[j], o[j + 1], o[j + 2]) || 1; o[j] /= l; o[j + 1] /= l; o[j + 2] /= l; } if (w) for (let i = 0; i < n; i++) if (w[i] !== i) for (let k = 0; k < 3; k++) o[i * 3 + k] = o[w[i] * 3 + k]; return o; }

@@ -1,6 +1,6 @@
 # open-world-rpg
 
-A 3D open-world fantasy RPG that runs in the browser, built with Three.js. So far it holds the world only: no character, combat or quests yet.
+A 3D open-world fantasy RPG that runs in the browser, built with Three.js. So far it holds the world and a hero to walk it with: no combat, quests or other people yet.
 
 ![Orrendal from above](docs/map.jpg)
 
@@ -12,6 +12,7 @@ The map is 32 × 32 km with about 478 km² of land, ten regions, ten cities, 22 
 | ![River](docs/river.jpg) | ![Storm](docs/storm.jpg) |
 | ![Aldermoor at nightfall](docs/street.jpg) | ![Inside a tavern](docs/tavern.jpg) |
 | ![Port Coralis](docs/coralis.jpg) | ![Hanamori](docs/hanamori.jpg) |
+| ![The ranger on the road](docs/hero.jpg) | ![Some of his expressions](docs/faces.jpg) |
 
 ## Run it
 
@@ -24,7 +25,8 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 ## Controls
 
 - **Map:** click a city or any spot to go there, drag to move, scroll to zoom, right-drag to turn.
-- **In the world:** drag to look, WASD to move, Shift to go faster, Space up or jump, C down, F to walk or fly, M for the map. On foot, walls stop you, open doors let you in, and stairs and ladders take you up.
+- **In the world:** drag to look, WASD to move, Shift to go faster, Space up, C down, F to walk or fly, M for the map.
+- **On foot** you see your character from behind. Drag to look around him, scroll (or pinch) to bring the camera closer, all the way in for his own eyes. WASD runs, Shift sprints, C strolls, Space jumps. V or the Face button turns the camera to his face, and 1 to 6 play expressions. Walls stop you, open doors let you in, and stairs and ladders take you up.
 - **Sound button:** taverns, smithies, markets, water, wind and rain. It starts silent.
 - **Scenes tab:** 31 ready-made views, each with its own hour and weather.
 - **Sky and detail tab:** weather, night of the moon, whether time passes, and Low, Medium or High detail. Use Low if it runs slowly.
@@ -44,6 +46,11 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `town/props.js` | Stalls, carts, wells, fences, boats and about 100 other things |
 | `town/block.js` | Joins neighbouring houses into one light piece, so a whole town can be drawn at once |
 | `town/work.js`, `eased.js` | Runs that in the background; small shifts that stop houses overlapping |
+| `engine/hero.js` | The hero: loading, skin, hair, eyes, leather and cloth materials |
+| `engine/hero-gait.js` | How he stands, walks, runs, jumps and sets his feet on the ground |
+| `engine/hero-face.js` | Expressions, blinking, glances and breath |
+| `engine/hero-drape.js` | The moving cloak and skirt |
+| `tools/hero/` | Builds the hero: body and face, outfit, hair, painted textures |
 | `engine/town.js` | Draws the town you are near, and handles walls, floors and stairs |
 | `engine/sound.js` | Sounds, made in the browser with no audio files |
 | `engine/air.js` | Weather, sunlight, moonlight, haze and mist, shared by everything |
@@ -60,15 +67,35 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 
 After changing region positions, city sizes or land shape in `world.js` or `tools/bake.js`, run `npm run bake`. Run `npm test` to check the world. One test fails if any land, river, road or settlement moves, so changes to the look cannot shift the map by accident.
 
+## Changing the hero
+
+| To change | Edit | Then |
+|---|---|---|
+| Face shape, build, height | the `SHAPE` sliders in `tools/hero/base.py` | rebuild |
+| Clothes and their colours | `tools/hero/outfit.py` (colours are at the top; the cloak and skirt colours are in `engine/hero-drape.js`) | rebuild |
+| Hairline, length, how it falls | `tools/hero/hair.py` | rebuild and repaint |
+| Hair colour | the two colours in the `hair` material in `engine/hero.js`, and `HAIR` in `hair.py` for the roots | repaint |
+| Skin, stubble, scar, eye colour | `tools/hero/paint.py` | repaint |
+| Expressions | `MOODS` in `engine/hero-face.js` | reload |
+| Walk and run | the joint curves at the top of `engine/hero-gait.js` | reload |
+
+Rebuilding needs Python with numpy, scipy and Pillow, and the `assets` folder of the npm package `ara3d-data` 1.4.0:
+
+```
+ARA3D=path/to/assets python3 tools/hero/build.py
+ARA3D=path/to/assets python3 tools/hero/paint.py
+```
+
 Sources and licences of the textures and models are in `CREDITS.md`.
 
 ## Known limits
 
-- Rooms are furnished, but there are no people or animals yet.
+- Rooms are furnished, but there are no other people or animals yet.
 - A town is built while the travel curtain is closed. On High you then see detailed houses out to 480 m, on Medium 270 m and on Low 130 m; beyond that they are drawn as plain shapes. Rooms and single roof tiles are drawn only nearby, but are ready before you reach them.
 - Arriving in a big city takes longer than arriving in a village. The curtain opens after 20 seconds at most, even if a slow computer is still building.
 - Doors do not swing. Most shops and about a third of homes stand open; the rest stay shut.
 - Castles, walls and other great buildings are detailed outside only in part, and most cannot be explored inside.
 - City sizes on the map are exaggerated up to about three times so they can be seen.
 - Speed has not been measured on a real graphics card. Detail drops by itself if frames are slow.
+- The hero stands in water rather than swimming, and tight corners between walls switch to first person.
 - Water reflects the sky and nearby shapes on screen, not things outside the view.
