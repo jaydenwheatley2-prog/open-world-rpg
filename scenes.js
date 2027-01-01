@@ -46,5 +46,17 @@ export const SCENES = [
   { name: 'Roof of the Frostspires', note: 'First light over snow chutes and pines', p: [-900, 764, -6600], y: 0.45, t: 0, hour: 7.1, sky: 'fair' },
   { name: 'Alpenglow', note: 'The last sun on the Frostspire wall', p: [-2500, 384, -9500], y: 1.2, t: 0.17, hour: 17.9, sky: 'fair' },
   { name: 'The road to the fjords', note: 'A river pass between carved peaks', p: [-19700, 360, -23200], y: -1.0, t: 0.02, hour: 17.4, sky: 'fair' },
-  { name: 'Storm in the high valley', note: 'Ridges fading into the rain', p: [-1100, 911, -5600], y: 0.1, t: -0.02, hour: 16, sky: 'storm' }
+  { name: 'Storm in the high valley', note: 'Ridges fading into the rain', p: [-1100, 911, -5600], y: 0.1, t: -0.02, hour: 16, sky: 'storm' },
+  { name: 'Tulip country', note: 'Strips of flowers round Galewick', p: [-41000, 30.8, -12300], y: -1.2, t: -0.12, hour: 10, sky: 'fair' },
+  { name: 'Blossom time', note: 'Drifts of wildflowers under pink trees', p: [40100, 83.2, -11900], y: 0.4, t: 0, hour: 16.4, sky: 'fair' },
+  { name: 'The hot pools', note: 'Steam over the Steamvale', p: [10930, 137.1, -41760], y: 0.45, t: -0.16, hour: 8.6, sky: 'fair' },
+  { name: 'Edelhorn', note: 'A chalet city between white peaks', p: [-12600, 329.6, -41300], y: 0.66, t: -0.14, hour: 17, sky: 'fair' },
+  { name: 'Under the ribs', note: 'The main street of Ossuar', p: [40000, 83, -35770], y: 0, t: 0.06, hour: 16.6, sky: 'fair' },
+  { name: 'City of canals', note: 'Serenelle, every street water', p: [38330, 91.4, 41480], y: 0.62, t: -0.24, hour: 17.2, sky: 'fair' },
+  { name: 'The rice steps', note: 'Tarawei on its terraces', p: [42620, 380, 18560], y: 0.8, t: -0.2, hour: 9, sky: 'fair' },
+  { name: 'The sunken city', note: 'Deepmoot, built down a great hole', p: [-41560, 253.8, 11420], y: 0.8, t: -0.42, hour: 13, sky: 'fair' },
+  { name: 'Lagoon town', note: 'Saltreave from the sea', p: [12420, 60, 43560], y: 0.64, t: -0.12, hour: 10, sky: 'fair' },
+  { name: 'City of engines', note: 'Brasshaven at dusk', p: [14520, 203.2, -41480], y: 0.78, t: -0.12, hour: 18.1, sky: 'clear' },
+  { name: 'Rings of Astralis', note: 'The star-readers\u2019 city at night', p: [-38540, 237.9, -38540], y: 0.78, t: -0.26, hour: 20, sky: 'clear' },
+  { name: 'Golden Aurelion', note: 'Columns, arches and an arena', p: [-13420, 214.7, 42580], y: 0.78, t: -0.22, hour: 16.8, sky: 'fair' }
 ];
