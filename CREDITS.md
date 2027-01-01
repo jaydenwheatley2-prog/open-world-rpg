@@ -35,4 +35,6 @@ The other materials, the cloud noise, and the palm and fern leaves are generated
 
 **The heroes' bodies and hands** are made from the [MakeHuman](http://www.makehumancommunity.org) base mesh and targets, released under CC0 1.0 (Copyright Data Collection AB, Joel Palmius, Jonas Hauquier). They came through the npm package `ara3d-data` 1.4.0. Their heads, faces, hair, clothes, cloth textures and all their movement are made by the code in this repository.
 
+**The heroes' walking, strolling, running and jumping** in `data/moves.json` come from recordings of real people in the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), which its makers describe as free for all uses: clips 16_16 (stroll), 16_22 (walk), 16_46 (run), 16_03 (standing jump) and 127_26 (running leap). The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. The clips were read from the version fitted to a jointed body for [dm_control](https://github.com/google-deepmind/dm_control) (Apache 2.0), then cut, evened out and repacked by `tools/mocap.py`.
+
 **[Three.js](https://threejs.org)** 0.170.0 (MIT) is loaded from jsDelivr when the page opens.

@@ -18,7 +18,7 @@ Three.js 0.170 in the browser, no build step. Terrain, plants and towns are made
 
 ## Must still work
 
-Map and flying view; travel to any place; walking and third person; running, sprinting, jumping, collisions, stairs and rooms; boy and girl, all hair styles, hair and eye colours, both outfits, faces and moods; time of day, weather, seasons of light; sounds; 47 scenes; low, medium and high detail; phone controls; saved choices. There are no quests, NPCs, enemies, combat or save games in the game yet.
+Map and flying view; travel to any place; walking and third person; strolling, walking, running, sprinting, jumping and leaping (from motion capture), collisions, stairs and rooms; boy and girl, all hair styles, hair and eye colours, both outfits, faces and moods; time of day, weather, seasons of light; sounds; 47 scenes; low, medium and high detail; phone controls; saved choices. There are no quests, NPCs, enemies, combat or save games in the game yet.
 
 ## Measurements
 

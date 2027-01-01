@@ -1,5 +1,5 @@
 // The hero: loads the body built by tools/hero, draws it in an anime style that still takes the world's own light, and brings it to life.
-// Motion is worked out here each frame (no recordings): hero-gait.js moves the bones, hero-face.js the face, hero-drape.js the cloak and skirt.
+// Motion: hero-gait.js moves the bones (from recordings of real people, fitted to the ground each frame), hero-face.js the face, hero-drape.js the cloak and skirt.
 import * as THREE from 'three';
 import { U, V3, lit } from './air.js';
 import { makeGait } from './hero-gait.js';
@@ -146,9 +146,10 @@ async function unpack(name) {
   const buf = a.buffer, n = new DataView(buf).getUint32(0, true); return { H: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), arr: d => { const a = new TYPES[d[2]](buf, n + 4 + d[0], d[1]); return d[3] ? Float32Array.from(a, v => v * d[3]) : a; } };
 }
 
+let MOVES; // the recorded movements, shared by both heroes
 /** who: 'boy' or 'girl' */
 export async function makeHero({ q = {}, floorAt = () => 0, who = 'boy', style, colour, outfit, eyes } = {}) {
-  const L = LOOKS[who], styles = Object.keys(L.styles), first = styles.includes(style) ? style : styles[0], combing = unpack(`hair-${who}-${first}`), [{ H, arr }, cloth] = await Promise.all([unpack('hero-' + who), strip('hero_cloth.jpg', q.aniso || 4), combing]);
+  const L = LOOKS[who], styles = Object.keys(L.styles), first = styles.includes(style) ? style : styles[0], combing = unpack(`hair-${who}-${first}`), [{ H, arr }, cloth, moves] = await Promise.all([unpack('hero-' + who), strip('hero_cloth.jpg', q.aniso || 4), MOVES ||= fetch('data/moves.json').then(r => r.json()), combing]);
   const mats = materials({ cloth }, { ...L, head: H.head.at, size: H.head.size });
   const group = new THREE.Group(), bones = H.bones.map(b => { const o = new THREE.Bone(); o.name = b.n; return o; }), B = {}; group.rotation.order = 'YXZ';
   H.bones.forEach((b, i) => { const p = b.p < 0 ? [0, 0, 0] : H.bones[b.p].h; bones[i].position.set(b.h[0] - p[0], b.h[1] - p[1], b.h[2] - p[2]); (b.p < 0 ? group : bones[b.p]).add(bones[i]); B[b.n] = bones[i]; }); group.updateMatrixWorld(true); const skel = new THREE.Skeleton(bones), parts = {}, meshes = {};
@@ -163,7 +164,7 @@ export async function makeHero({ q = {}, floorAt = () => 0, who = 'boy', style, 
   const have = st => due[st] ||= (st === first ? combing : unpack(`hair-${who}-${st}`)).then(f => { if (gone) return; for (const p of f.H.parts) { add(p, f.arr); const P = parts[p.name]; P.mesh.visible = P.line.visible = false; } lines[st] = f.H.line; }).catch(e => { delete due[st]; throw e; });
   await have(first); setTimeout(async () => { for (const st of styles) { if (gone) return; await have(st).catch(() => { }); await new Promise(r => setTimeout(r, 250)); } }, 4000);
 
-  const outer = new THREE.Group(); outer.add(group); const gait = makeGait(H, B, group, floorAt), face = makeFace(H, mats.ink), drape = makeDrape(H, parts, B, mats.cloth, group); outer.add(drape.group); outer.visible = false;
+  const outer = new THREE.Group(); outer.add(group); const gait = makeGait(H, B, group, floorAt, moves), face = makeFace(H, mats.ink), drape = makeDrape(H, parts, B, mats.cloth, group); outer.add(drape.group); outer.visible = false;
   const lag = new V3(), lagV = new V3(), was = new V3(), qi = new THREE.Quaternion(), head = new V3(), t1 = new V3(); let fresh = true;
   const outfits = Object.keys(OUTFITS); let worn, dyed, dressed, seen;
   const hero = { who, look: L, styles, outfits, get outfit() { return dressed; }, get style() { return worn; }, get colour() { return dyed; }, get eyes() { return seen; }, group: outer, body: group, B, H, meshes, mats, gait, face, drape, head,

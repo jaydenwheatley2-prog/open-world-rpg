@@ -23,3 +23,13 @@ for (const [who, { H, arr }] of Object.entries(heroes)) {
   });
 }
 test('every expression uses controls the face really has', () => { assert.ok(Object.keys(MOODS).length >= 10); for (const m in MOODS) for (const s in MOODS[m]) assert.ok(CONTROLS.includes(s), `${m}: ${s}`); for (const h of Object.values(HAIRS)) assert.ok(h.length === 3 || h.length === 4); });
+
+test('the recorded movements are whole, loop without a jolt and have real speeds', () => {
+  const M = JSON.parse(read('data/moves.json')), nb = M.bones.length, turn = (c, i, j, b) => { let d = 0; for (let k = 0; k < 4; k++) d += c.q[(i * nb + b) * 4 + k] * c.q[(j * nb + b) * 4 + k]; return 2 * Math.acos(Math.min(1, Math.abs(d))) * 180 / Math.PI; };
+  for (const [n, lo, hi, d0, d1] of [['stroll', .8, 1.2, .58, .7], ['walk', 1.3, 1.9, .55, .66], ['run', 3.5, 5, .2, .45]]) {
+    const c = M[n]; assert.equal(c.q.length, c.n * nb * 4, n); assert.ok(c.speed > lo && c.speed < hi, n); assert.ok(c.duty > d0 && c.duty < d1, n); for (const k of ['clear', 'ankle', 'sway', 'rise']) assert.equal(c[k].length, c.n, `${n} ${k}`);
+    for (let b = 0; b < nb; b++) { let most = 0; for (let i = 1; i < c.n; i++) most = Math.max(most, turn(c, i - 1, i, b)); assert.ok(turn(c, c.n - 1, 0, b) <= most + 2, `${n}: ${M.bones[b]} jumps where the loop closes`); }
+  }
+  for (const n of ['hop', 'leap']) { const c = M[n], [a, f] = c.segs; assert.equal(c.segs.reduce((x, y) => x + y) + 1, c.n, n); assert.equal(c.q.length, c.n * nb * 4, n); assert.ok(Math.max(...c.root.slice(a, a + f)) > c.stand, n + ' leaves the ground'); assert.ok(Math.min(...c.root.slice(0, a + 1)) < c.stand, n + ' winds up'); }
+  for (const n of ['stroll', 'walk', 'run', 'hop', 'leap']) for (let i = 0; i < M[n].q.length; i += 4) assert.ok(Math.abs(Math.hypot(...M[n].q.slice(i, i + 4)) - 1) < .002, n);
+});
