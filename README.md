@@ -66,7 +66,7 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `tools/bake.js`, `land.js` | Makes `tools/heartland.json`, the middle of the map: erosion, rivers and roads |
 | `tools/bake-outer.js` | Raises the ten outer lands around it and makes `data/world.json` |
 | `tools/peaks.js` | Carves the mountains in `data/world.json` with running water and rockfall, leaving towns, roads and rivers alone. Run it once per bake: it starts from the uncarved map |
-| `engine/models.js` | Loads the sculpted models in `data/models.bin` |
+| `engine/models.js` | Loads the sculpted models in `data/models.json` |
 | `tools/sculpt.js`, `sculpt-dragon.js`, `sculpt-kit.js` | Sculpts those models. Run `MESHOPT=<folder of meshoptimizer> node tools/sculpt.js [names]` |
 | `tools/oak.js` | Grows the great oak. Run it after `trees.cjs` |
 | `tools/review.js`, `review.json` | Writes `ASSET_REVIEW.md` |

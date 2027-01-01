@@ -23,7 +23,7 @@ Scores are in this order: **Shape / Detail / Materials / Fantasy feel / Realism 
 | Small prop | 1,500 | 400 | not drawn |
 | House | 25,000 | 3,000 | 300 |
 
-Textures: new models use the textures already loaded, so they add no download except `data/models.bin` (about 0.8 MB).
+Textures: new models use the textures already loaded, so they add no download except `data/models.json` (about 1 MB).
 
 ## Cities
 

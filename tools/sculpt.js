@@ -1,4 +1,4 @@
-// Sculpts the special models of the world into data/models.bin: standing stones, boulders, floating rock, dragons.
+// Sculpts the special models of the world into data/models.json: standing stones, boulders, floating rock, dragons.
 // MESHOPT=/folder/with/node_modules/ node tools/sculpt.js [name …]   (without names: everything)
 import fs from 'node:fs';
 import { noise, fbm, cells, rng, clamp, lerp, step, smin, smax, ball, egg, limb, chain, brick, mesh, tube, join, thin, sloppy, pack } from './sculpt-kit.js';
@@ -23,4 +23,4 @@ await import('./sculpt-dragon.js').then(d => d.default(make, want)).catch(e => {
 fs.mkdirSync(DIR, { recursive: true }); const ser = (lods) => { const head = [], parts = []; let at = 0; const put = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4 - b.length % 4) % 4; parts.push(b, Buffer.alloc(pad)); const r = [at, a.length, a.BYTES_PER_ELEMENT]; at += b.length + pad; return r; }; for (const l of lods) head.push({ s: l.s, n: l.n, P: put(l.P), N: put(l.N), C: put(l.C), ...(l.skin ? { K: put(l.K) } : {}), I: put(l.I) }); return [head, Buffer.concat(parts)]; };
 for (const k in made) { const [h, b] = ser(made[k]); fs.writeFileSync(new URL(k + '.json', DIR), JSON.stringify({ h, b: b.toString('base64') })); }
 const H = {}, B = []; let at = 0; for (const f of fs.readdirSync(DIR).sort()) { const { h, b } = JSON.parse(fs.readFileSync(new URL(f, DIR))), buf = Buffer.from(b, 'base64'); H[f.slice(0, -5)] = h.map(l => { const o = { s: l.s, n: l.n }; for (const k of ['P', 'N', 'C', 'K', 'I']) if (l[k]) o[k] = [l[k][0] + at, l[k][1], l[k][2]]; return o; }); B.push(buf); at += buf.length; }
-const J = Buffer.from(JSON.stringify(H)), n = Buffer.alloc(4); n.writeUInt32LE(J.length); fs.writeFileSync(new URL('../data/models.bin', import.meta.url), Buffer.concat([n, J, Buffer.alloc((4 - (4 + J.length) % 4) % 4), ...B])); console.log('models.bin', (at / 1024 | 0) + ' kB');
+const J = Buffer.from(JSON.stringify(H)), n = Buffer.alloc(4); n.writeUInt32LE(J.length); fs.writeFileSync(new URL('../data/models.json', import.meta.url), JSON.stringify({ b: Buffer.concat([n, J, Buffer.alloc((4 - (4 + J.length) % 4) % 4), ...B]).toString('base64') })); console.log('models.json', (at / 1024 | 0) + ' kB');
