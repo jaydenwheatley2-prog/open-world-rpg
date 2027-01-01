@@ -32,8 +32,8 @@ test('terrain meets at chunk borders, and plants are repeatable', () => {
 // The look of the world may change; its geography may not. If you mean to move something, update these two values.
 const hash = x => crypto.createHash('sha256').update(x).digest('hex').slice(0, 16);
 test('land, rivers, roads and settlements have not moved', () => {
-  assert.equal(hash(fs.readFileSync(new URL('../data/world.json', import.meta.url))), 'd083047e1d2feacf');
-  assert.equal(hash(JSON.stringify(settlements.map(e => [e.id, e.x, e.z, e.R]))), '113c008a84ab0b19');
+  assert.equal(hash(fs.readFileSync(new URL('../data/world.json', import.meta.url))), '5f9e24754e61e6cb');
+  assert.equal(hash(JSON.stringify(settlements.map(e => [e.id, e.x, e.z, e.R]))), 'ae9b141e7630ce5f');
 });
 // The first continent lies unchanged in the middle of the larger map
 test('the heartland is where it always was', async () => {
@@ -55,7 +55,7 @@ test('the lands known before the far ring have not changed', async () => {
   const at = v => Math.round((v + HALF) / CELL), beside = new Set(); for (const r of data.roads.slice(old.roads.length)) for (let i = 1; i < r.length; i++) for (let t = 0; t < 1; t += .25) { const x = at(r[i - 1][0] + (r[i][0] - r[i - 1][0]) * t), z = at(r[i - 1][1] + (r[i][1] - r[i - 1][1]) * t); for (let a = -5; a <= 5; a++) for (let c = -5; c <= 5; c++) beside.add((z + a) * N + x + c); }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = H[j * n + i] * S + H_MIN; if (a < 3.1) continue; land++; const q = (j + o) * N + i + o; if (Math.abs(W.H[q] * S + H_MIN - a) > .06) { moved++; if (!beside.has(q)) stray++; } }
   assert.ok(land > 1e6, `${land}`); assert.equal(stray, 0, `${stray} of ${land} points moved away from any new road`); assert.ok(moved < land * .01, `${moved}`);
-  const first = settlements.filter(s => s.k < MID && s.type !== 'bridge'); assert.equal(hash(JSON.stringify(first.map(e => [e.id, e.x, e.z, e.R]))), 'FIRST');
+  const first = settlements.filter(s => s.k < MID && s.type !== 'bridge'); assert.equal(hash(JSON.stringify(first.map(e => [e.id, e.x, e.z, e.R]))), 'e4e1c999f37a6309');
 });
 test('every outer land has villages, a landmark and a road to its city', () => {
   for (let k = OLD; k < REGIONS.length; k++) { const c = settlements.find(s => s.k === k && s.type === 'city'); assert.equal(weights(c.x, c.z, new Float32Array(REGIONS.length)), k, c.name); assert.ok(settlements.filter(s => s.k === k && s.type === 'village').length >= 2, c.name); assert.ok(settlements.some(s => s.k === k && s.type === 'landmark'), c.name); let near = 1e9; for (let i = 0; i < 64; i++) near = Math.min(near, W.road(c.x + Math.cos(i / 32 * Math.PI) * c.R, c.z + Math.sin(i / 32 * Math.PI) * c.R)); assert.ok(near < 40, `${c.name}: nearest road ${near.toFixed(0)} m`); }

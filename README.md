@@ -4,11 +4,12 @@ A 3D open-world fantasy RPG that runs in the browser, built with Three.js. So fa
 
 ![Orrendal from above](docs/map.jpg)
 
-The map is 64 × 64 km with about 1,797 km² of land, twenty regions, twenty cities, 48 villages, 16 landmarks and 14 caves. The first ten regions are in the middle, and ten outer lands surround them: ice shelf, crystal waste, salt flats, savanna, jungle, lavender hills, stone pillars, glowing mushroom forest, moor and fjords. "Orrendal" and the place names are placeholders.
+The map is 102 × 102 km with about 3,970 km² of land: thirty-two regions, each with its own city, 12 towns, 98 villages, 28 landmarks and 14 caves. The first ten regions are in the middle. Ten outer lands surround them: ice shelf, crystal waste, salt flats, savanna, jungle, lavender hills, stone pillars, glowing mushroom forest, moor and fjords. Twelve more ring those: high alps, hot springs, bone badlands, blossom meadows, rice terraces, lagoon forest, coral atolls, olive hills, grass steppe, sinkholes, tulip country and star craters. "Orrendal" and the place names are placeholders.
 
 | | |
 |---|---|
 | ![Meadow](docs/meadow.jpg) | ![Frostspire valley](docs/valley.jpg) |
+| ![Ossuar, under the ribs](docs/ossuar.jpg) | ![Serenelle](docs/serenelle.jpg) |
 | ![River](docs/river.jpg) | ![Storm](docs/storm.jpg) |
 | ![Aldermoor at nightfall](docs/street.jpg) | ![Inside a tavern](docs/tavern.jpg) |
 | ![Port Coralis](docs/coralis.jpg) | ![Hanamori](docs/hanamori.jpg) |
@@ -29,7 +30,7 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 - **In the world:** drag to look, WASD to move, Shift to go faster, Space up, C down, F to walk or fly, M for the map.
 - **On foot** you see your character from behind. Drag to look around, scroll (or pinch) to bring the camera closer, all the way in to first person. WASD walks (1.8 m/s), holding Shift runs (4.6 m/s) and builds up to a sprint (9.5 m/s), C strolls (1 m/s), Space jumps: straight up from a stand, or a leap off one leg from a run. The movement comes from recordings of real people. V or the Face button turns the camera to the face, and 1 to 6 play expressions. G swaps between the boy and the girl, H changes the haircut (eight for the boy, seven for the girl) , J the hair colour, K the clothes (adventurer or ranger) and L the eye colour; the browser remembers your choice. Walls stop you, open doors let you in, and stairs and ladders take you up.
 - **Sound button:** taverns, smithies, markets, water, wind and rain. It starts silent.
-- **Scenes tab:** 47 ready-made views, each with its own hour and weather.
+- **Scenes tab:** 59 ready-made views, each with its own hour and weather.
 - **Sky and detail tab:** weather, night of the moon, whether time passes, and Low, Medium or High detail. Use Low if it runs slowly.
 
 ## Files
@@ -39,7 +40,7 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `world.js` | Regions, noise and the height of the ground at any point |
 | `gen.js` | Turns that into terrain, trees and ground cover |
 | `worker.js` | Runs `gen.js` in the background |
-| `cities.js`, `cities-outer.js` | Cities, villages, bridges and landmarks: the middle of the map, then the ten outer lands |
+| `cities.js`, `cities-outer.js`, `cities-far.js` | Cities, towns, villages, bridges and landmarks: the middle of the map, the ten outer lands, then the twelve of the far ring |
 | `scenes.js` | The ready-made views |
 | `main.js` | Start-up, movement and the interface |
 | `town/plan.js` | Lays out each settlement: streets, paths, squares, shops, gardens, lamps |
@@ -64,7 +65,8 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `engine/fx.js` | Rain, splashes, drips, leaves, insects, birds, smoke, spray |
 | `engine/post.js` | Contact shadows, light shafts, glow and colour |
 | `tools/bake.js`, `land.js` | Makes `tools/heartland.json`, the middle of the map: erosion, rivers and roads |
-| `tools/bake-outer.js` | Raises the ten outer lands around it and makes `data/world.json` |
+| `tools/bake-outer.js` | Raised the ten outer lands around it. Its result is kept in `tools/midland.json` |
+| `tools/bake-far.js` | Raises the twelve lands of the far ring around that and makes `data/world.json` |
 | `tools/peaks.js` | Carves the mountains in `data/world.json` with running water and rockfall, leaving towns, roads and rivers alone. Run it once per bake: it starts from the uncarved map |
 | `engine/models.js` | Loads the sculpted models in `data/models.json` |
 | `tools/sculpt.js`, `sculpt-dragon.js`, `sculpt-kit.js` | Sculpts those models. Run `MESHOPT=<folder of meshoptimizer> node tools/sculpt.js [names]` |

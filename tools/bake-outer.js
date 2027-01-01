@@ -1,3 +1,6 @@
+// A record: this made the 64 km map and runs at commit 1e6b76b. Its result is kept in tools/midland.json; the map of today is
+// made by tools/bake-far.js, then tools/peaks.js.
+//
 // Bakes data/world.json: sets the old continent (tools/heartland.json) in the middle of a map twice as wide, raises ten outer
 // lands in a ring around it, and joins everything with rivers, causeways and roads. The old land above the beaches keeps its
 // exact heights; only a new road may smooth a strip of it.

@@ -1,3 +1,6 @@
+// A record: this made the 64 km map and runs at commit 1e6b76b. Its result is kept in tools/midland.json; the map of today is
+// made by tools/bake-far.js, then tools/peaks.js.
+//
 // Bakes tools/heartland.json, the old continent in the middle of the map: raises it, erodes it, then runs rivers and roads
 // through it. tools/bake-outer.js then lays the outer lands around it and writes data/world.json.
 // Run from the folder that holds index.html:  node tools/bake.js && node tools/bake-outer.js

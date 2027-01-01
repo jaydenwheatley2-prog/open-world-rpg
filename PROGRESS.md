@@ -12,13 +12,27 @@ Before this work the game was saved as the git tag `before-optimise`.
 | 4. Upgrade models | One sample of each kind is done. **Waiting for approval of the style before the rest** |
 | 5. Final check | Not started |
 
+## The far ring (1 January 2027)
+
+The map grew from 64 to 102 km across: 12 new lands, 12 cities, 12 towns, 12 landmarks and their villages. Checked by test: every older settlement, road, river, village and bridge is unchanged, and older ground differs only within 125 m of a new road. Measured before and after in the same places, at the same time, without a graphics card:
+
+| | before | now |
+|---|---|---|
+| Loading, from this computer | 5.8 s | 7.1 s |
+| World file, compressed | 5.3 MB | 12.3 MB |
+| Aldermoor: triangles / memory | 2.59 M / 670 MB | 2.94 M / 743 MB |
+| Deep forest: triangles / memory | 2.25 M / 625 MB | 2.50 M / 699 MB |
+| Script time, still (middle), town / forest | 6.8 / 3.6 ms | 6.3 / 3.8 ms |
+
+Not tested: a real graphics card, a real phone, a slow connection.
+
 ## Engine
 
 Three.js 0.170 in the browser, no build step. Terrain, plants and towns are made in background workers.
 
 ## Must still work
 
-Map and flying view; travel to any place; walking and third person; strolling, walking, running, sprinting, jumping and leaping (from motion capture), collisions, stairs and rooms; boy and girl, all hair styles, hair and eye colours, both outfits, faces and moods; time of day, weather, seasons of light; sounds; 47 scenes; low, medium and high detail; phone controls; saved choices. There are no quests, NPCs, enemies, combat or save games in the game yet.
+Map and flying view; travel to any place; walking and third person; strolling, walking, running, sprinting, jumping and leaping (from motion capture), collisions, stairs and rooms; boy and girl, all hair styles, hair and eye colours, both outfits, faces and moods; time of day, weather, seasons of light; sounds; 59 scenes; low, medium and high detail; phone controls; saved choices. There are no quests, NPCs, enemies, combat or save games in the game yet.
 
 ## Measurements
 
