@@ -3,13 +3,13 @@
 import { EASED } from './town/eased.js';
 import { outerCities, outerMarks, STYLES, NAMES } from './cities-outer.js';
 import { farCities, farMarks, FAR_STYLES, FAR_NAMES } from './cities-far.js';
-import { noise, smooth, REGIONS, GREEN, FROST, AMBER, EMBER, ELDER, AETHER, RED, SUN, MIRE, CORAL, LAKE, OASIS, rng, lerp, clamp } from './world.js';
+import { noise, smooth, REGIONS, GREEN, FROST, AMBER, EMBER, ELDER, AETHER, RED, SUN, MIRE, CORAL, LAKE, OASIS, rng, lerp, clamp, was } from './world.js';
 export const PLAIN = 0, WINDOWS = 1, TIMBER = 2, TILES = 3, GLOW = 4, STONE = 5, ADOBE = 6, WATER = 7;
 const TAU = Math.PI * 2;
 
 export function buildSettlements(W) {
   const out = [], floors = [];
-  const begin = (o) => { const s = { ...o, parts: [], recs: [], lanes: [] }; out.push(s); const r = rng(Math.abs(o.x * 3 + o.z * 7) | 0 || 3);
+  const begin = (o) => { const s = { ...o, parts: [], recs: [], lanes: [] }; out.push(s); const [X0, Z0] = was(o.type === 'bridge' ? 0 : o.k, o.x, o.z), r = rng(Math.abs(X0 * 3 + Z0 * 7) | 0 || 3);
     // k: a local frame; p adds a part, k.at nests another frame
     const frame = (X, Y, Z, A) => { const c = Math.cos(A), n = Math.sin(A); const f = { X, Y, Z, A,
       p(sh, x, y, z, sx, sy, sz, col, fin = 0, a = 0, pitch = 0, roll = 0) { s.parts.push([sh, X + x * c + z * n, Y + y, Z - x * n + z * c, sx, sy, sz, A + a, col, fin, ...(s.flip ? [roll, pitch] : [pitch, roll])]); return f; },
@@ -158,7 +158,7 @@ export function buildSettlements(W) {
 
   // Landmarks
   // these two would pick another spot now that the mountains round them are carved, so they are told where they stand
-  const STAND = { 'Skyreach Gate': [1890, -5390], 'The Stone Jarls': [-18210, -24470] };
+  const STAND = { 'The Dragon Gate': [-23260, 21520], 'Skyreach Gate': [1890, -5390], 'The Stone Jarls': [-24710, -31470] };
   let flip = 0; const mark = (name, k, x0, z0, R, note, fn) => { let x = x0, z = z0, bs = 1e9; // settle on the flattest open ground nearby
     if (STAND[name]) [x, z] = STAND[name]; else for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const X = x0 + i * 130, Z = z0 + j * 130, h = W.macro(X, Z); if (h < 6 || W.road(X, Z) < 60 || W.river(X, Z) < 70 || W.wild(X, Z) < 1 || W.wild(X + R, Z) < 1 || W.wild(X - R, Z) < 1) continue; let v = Math.hypot(i, j) * .8; for (let a = 0; a < 8; a++) v += Math.abs(W.macro(X + Math.cos(a * .785) * R * .7, Z + Math.sin(a * .785) * R * .7) - h) + W.slope(X, Z) * 4; if (v < bs) { bs = v; x = X; z = Z; } }
     const f = begin({ name, id: name.toLowerCase().replace(/[^a-z]+/g, '-'), x, z, k, R, y: W.height(x, z), type: 'landmark', note, flip, moss: flip ? .12 : undefined }); fn(f); };

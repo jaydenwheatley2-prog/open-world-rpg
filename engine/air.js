@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { N, CELL, HALF, REGIONS, NR, FROST, GLACIER, clamp, lerp, smooth, rng, weights } from '../world.js';
 export const V3 = THREE.Vector3, C = THREE.Color, f1 = v => { const s = String(v); return /[.e]/.test(s) ? s : s + '.'; };
+/** GLSL: 1 where the point p (a vec2 of x, z) lies in region k, going by the nearest region centre and no more than 11 km off. */
+export const within = (p, k) => { const c = REGIONS[k], v = r => `vec2(${f1(r.x)},${f1(r.z)})`, d = r => Math.hypot(r.x - c.x, r.z - c.z); return `(step(distance(${p},${v(c)}),11000.)` + REGIONS.filter(r => r !== c && d(r) < 22000).map(r => `*step(distance(${p},${v(c)}),distance(${p},${v(r)}))`).join('') + ')'; };
 
 export function makeNoise() { const n = 256, a = new Uint8Array(n * n * 4), r = rng(4), g = []; for (let o = 0; o < 5; o++) { const c = 8 << o; g.push([c, Float32Array.from({ length: c * c * 4 }, () => r())]); }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { let s = 0, A = .5; for (const [c, v] of g) { const x = i / n * c, y = j / n * c, X = x | 0, Y = y | 0; let f = x - X, h = y - Y; f = f * f * (3 - 2 * f); h = h * h * (3 - 2 * h); const q = (a, b) => v[((b % c) * c + a % c) * 4 + k]; s += A * lerp(lerp(q(X, Y), q(X + 1, Y), f), lerp(q(X, Y + 1), q(X + 1, Y + 1), f), h); A *= .5; } a[(j * n + i) * 4 + k] = clamp((s / .97 - .5) * 1.7 + .5, 0, 1) * 255; }

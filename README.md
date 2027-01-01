@@ -4,7 +4,7 @@ A 3D open-world fantasy RPG that runs in the browser, built with Three.js. So fa
 
 ![Orrendal from above](docs/map.jpg)
 
-The map is 102 × 102 km with about 3,970 km² of land: thirty-two regions, each with its own city, 12 towns, 98 villages, 28 landmarks and 14 caves. The first ten regions are in the middle. Ten outer lands surround them: ice shelf, crystal waste, salt flats, savanna, jungle, lavender hills, stone pillars, glowing mushroom forest, moor and fjords. Twelve more ring those: high alps, hot springs, bone badlands, blossom meadows, rice terraces, lagoon forest, coral atolls, olive hills, grass steppe, sinkholes, tulip country and star craters. "Orrendal" and the place names are placeholders.
+The map is 102 × 102 km with about 3,800 km² of land: thirty-two regions, each with its own city, 12 towns, 106 villages, 28 landmarks and 14 caves. They lie unevenly, as real lands do: a few broad continents with gulfs, capes and straits between them, and islands scattered off their coasts. The first ten regions sit near the middle. Ten more are ice shelf, crystal waste, salt flats, savanna, jungle, lavender hills, stone pillars, glowing mushroom forest, moor and fjords. The newest twelve are high alps, hot springs, bone badlands, blossom meadows, rice terraces, lagoon forest, coral atolls, olive hills, grass steppe, sinkholes, tulip country and star craters. "Orrendal" and the place names are placeholders.
 
 | | |
 |---|---|
@@ -40,7 +40,7 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `world.js` | Regions, noise and the height of the ground at any point |
 | `gen.js` | Turns that into terrain, trees and ground cover |
 | `worker.js` | Runs `gen.js` in the background |
-| `cities.js`, `cities-outer.js`, `cities-far.js` | Cities, towns, villages, bridges and landmarks: the middle of the map, the ten outer lands, then the twelve of the far ring |
+| `cities.js`, `cities-outer.js`, `cities-far.js` | Cities, towns, villages, bridges and landmarks: the first ten regions, the ten added next, then the newest twelve |
 | `scenes.js` | The ready-made views |
 | `main.js` | Start-up, movement and the interface |
 | `town/plan.js` | Lays out each settlement: streets, paths, squares, shops, gardens, lamps |
@@ -66,7 +66,9 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `engine/post.js` | Contact shadows, light shafts, glow and colour |
 | `tools/bake.js`, `land.js` | Makes `tools/heartland.json`, the middle of the map: erosion, rivers and roads |
 | `tools/bake-outer.js` | Raised the ten outer lands around it. Its result is kept in `tools/midland.json` |
-| `tools/bake-far.js` | Raises the twelve lands of the far ring around that and makes `data/world.json` |
+| `tools/bake-far.js` | Sets those lands down where they now stand, raises new ground and the newest twelve round them, and makes `data/world.json` |
+| `tools/coast.js` | Draws the coasts: continents, capes, gulfs and island chains. Change the strokes here to change the map |
+| `tools/place.js` | Moves each older land in one piece, with its towns, rivers and roads |
 | `tools/peaks.js` | Carves the mountains in `data/world.json` with running water and rockfall, leaving towns, roads and rivers alone. Run it once per bake: it starts from the uncarved map |
 | `engine/models.js` | Loads the sculpted models in `data/models.json` |
 | `tools/sculpt.js`, `sculpt-dragon.js`, `sculpt-kit.js` | Sculpts those models. Run `MESHOPT=<folder of meshoptimizer> node tools/sculpt.js [names]` |

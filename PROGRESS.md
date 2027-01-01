@@ -26,6 +26,10 @@ The map grew from 64 to 102 km across: 12 new lands, 12 cities, 12 towns, 12 lan
 
 Not tested: a real graphics card, a real phone, a slow connection.
 
+## The coasts (1 January 2027)
+
+The lands lay in neat rings, all about one size. They now form a few uneven continents with gulfs, capes, straits and scattered islands. The old continent did not move. Each of the ten lands round it moved in one piece, with its city, villages, rivers and roads; the newest twelve were raised again on new coasts. Checked by test: the older lands keep their ground above 13 m except within 125 m of a new road or river, and every older town and landmark stands where it did within its land. Coasts are drawn in `tools/coast.js`.
+
 ## Engine
 
 Three.js 0.170 in the browser, no build step. Terrain, plants and towns are made in background workers.

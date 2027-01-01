@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { N, CELL, HALF, H_MIN, H_RANGE, REGIONS, NR, FROST, AMBER, EMBER, AETHER, RED, KARST, SAVANNA, FJORD, GLACIER, PRISM, MIRE, SUN, CORAL, SALT, BONES, PETAL, STEPS, SOUND, ATOLL, HOLLOW, TULIP, STAR, STEPPE, ALPINE, OLIVE, PEAK, LAKE, VOLCANO, clamp, lerp, smooth, rng, noise, fbm, weights, createWorld, decodeHeights, guess } from '../world.js';
+import { place, distance } from './place.js';
 import { CAVES } from '../engine/cavemap.js';
 const home = new URL('../data/world.json', import.meta.url), src = process.argv[2] || home, out = process.argv[3] || src, data = JSON.parse(fs.readFileSync(src)), H = Float32Array.from(await decodeHeights(data.h), v => v / 65535 * H_RANGE + H_MIN), W = createWorld(H, data), NN = N * N, at = i => i * CELL - HALF, T0 = Date.now();
 const say = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(0) + 's', ...a);
@@ -18,8 +19,8 @@ function blur(A, r) { const w = 2 * r + 1; for (let n = 0; n < 3; n++) {
   for (let j = 0; j < N; j++) { const a = Math.min(N - 1, j + r) * N, b = (j ? Math.max(0, j - r - 1) : 0) * N, o = j * N; for (let i = 0; i < N; i++) { S[i] += tmp[a + i] - tmp[b + i]; A[o + i] = S[i] / w; } } } return A; }
 
 // ---- where: M is how freely a point may change, 0 to 1 ----
-// The middle of the map was carved when it was the whole map, so all of its land is held too.
-const mid = JSON.parse(fs.readFileSync(new URL('./midland.json', import.meta.url))), V0 = await decodeHeights(mid.h, 2560), off = (N - 2560) / 2, done = (i, j) => i >= off && j >= off && i < N - off && j < N - off && V0[(j - off) * 2560 + i - off] / 65535 * H_RANGE + H_MIN > 2;
+// The older lands were carved when they were the whole map, so they are held, and new ground is free only from a little way off.
+const { keep } = await place(), old = distance(keep.map(v => v === 1 ? 1 : 0), N);
 const M = new Float32Array(NN), hard = new Float32Array(NN), w = new Float32Array(NR), slope = new Float32Array(NN);
 for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const q = j * N + i; if (H[q] > 0) slope[q] = Math.min(1.5, Math.hypot(H[q + 1] - H[q - 1], H[q + N] - H[q - N]) / (2 * CELL)); } blur(slope, 8);
 const HOLD = [...REGIONS.map((r, k) => [r.x, r.z, k === AETHER ? 2500 : r.city.R * 1.5, k === AETHER ? 3000 : r.city.R * 3]), ...data.villages.map(v => [v.x, v.z, 120, 330]), ...data.towns.map(v => [v.x, v.z, 190, 420]), ...CAVES.map(c => [c.x + c.ux * 14, c.z + c.uz * 14, 70, 230]), ...(await marks())];
@@ -31,8 +32,8 @@ const far = new Float32Array(NN).fill(1e6); { const put = (pts, wide) => { for (
   data.roads.forEach(r => put(r)); data.rivers.forEach(r => put(r.pts, 1)); data.bridges.forEach(b => put(b.pts)); const a = CELL, b = CELL * 1.4142;
   for (let j = 1; j < N; j++) for (let i = 1; i < N - 1; i++) { const q = j * N + i; far[q] = Math.min(far[q], far[q - 1] + a, far[q - N] + a, far[q - N - 1] + b, far[q - N + 1] + b); }
   for (let j = N - 2; j >= 0; j--) for (let i = N - 2; i > 0; i--) { const q = j * N + i; far[q] = Math.min(far[q], far[q + 1] + a, far[q + N] + a, far[q + N + 1] + b, far[q + N - 1] + b); } }
-let cells = 0; for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) { const q = j * N + i; if (H[q] < 2 || slope[q] < .1 || done(i, j)) continue; const x = at(i), z = at(j);
-  let m = smooth(.13, .3, slope[q]) * smooth(50, 170, far[q]) * smooth(2, 14, H[q]); if (m < .01) continue; weights(x, z, w); m *= 1 - clamp(w[BONES] + w[PETAL] + w[STEPS] + w[SOUND] + w[ATOLL] + w[HOLLOW] + w[TULIP] + w[STAR] + w[RED] + w[KARST] + w[SUN] + w[MIRE] + w[CORAL] * .8 + w[SALT] * .5 + w[SAVANNA] * smooth(4200, 6200, Math.hypot(x - PEAK.x, z - PEAK.z)), 0, 1);
+let cells = 0; for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) { const q = j * N + i; if (H[q] < 2 || slope[q] < .1 || old[q] < 60) continue; const x = at(i), z = at(j);
+  let m = smooth(.13, .3, slope[q]) * smooth(50, 170, far[q]) * smooth(2, 14, H[q]) * smooth(60, 500, old[q]); if (m < .01) continue; weights(x, z, w); m *= 1 - clamp(w[BONES] + w[PETAL] + w[STEPS] + w[SOUND] + w[ATOLL] + w[HOLLOW] + w[TULIP] + w[STAR] + w[RED] + w[KARST] + w[SUN] + w[MIRE] + w[CORAL] * .8 + w[SALT] * .5 + w[SAVANNA] * smooth(4200, 6200, Math.hypot(x - PEAK.x, z - PEAK.z)), 0, 1);
   if (m < .01) continue; for (const [a, b, r, R] of HOLD) { const dx = x - a, dz = z - b; if (dx < R && dx > -R && dz < R && dz > -R) m *= smooth(r, R, Math.hypot(dx, dz)); }
   // rivers of lava and the cone they run down keep their crater
   m *= smooth(700, 1100, Math.hypot(x - VOLCANO.x, z - VOLCANO.z)); if (m < .01) continue; M[q] = m; cells++;

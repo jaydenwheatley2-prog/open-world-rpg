@@ -1,7 +1,7 @@
 // The land: photographed materials blended by region, slope, height and water, with wetness, puddles and snow.
 import * as THREE from 'three';
-import { N, HALF } from '../world.js';
-import { U, lit, f1 } from './air.js';
+import { N, HALF, REGIONS, TULIP, SOUND } from '../world.js';
+import { U, lit, f1, within } from './air.js';
 export const LAYERS = 18; const TILEM = [3.2, 5.5, 4.2, 3, 8, 10, 11, 9, 5.5, 2.6, 2.5, 2.4, 3.2, 3.2, 4, 2.4, 2.2, 3.6];
 // Loads the material photos into two texture arrays: colour + height, and normal + roughness + occlusion
 export async function loadMaterials(size, aniso, note) { const A = new Uint8Array(size * size * 4 * LAYERS), B = new Uint8Array(A.length), avg = new Float32Array(LAYERS * 3); let done = 0; const grab = async (p, s) => { const r = await fetch('textures/' + p); if (!r.ok) throw Error('missing textures/' + p); const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0, s, s); b.close(); return g.getImageData(0, 0, s, s).data; };
@@ -22,11 +22,11 @@ Mt plane_(float l,vec2 p,vec2 dx,vec2 dy,float D){float s=1./TM[int(l)];Mt a;if(
 if(uMap>.5&&(vW.y<-20.||texture2D(uH,muv(vW.xz)).r<-20.))discard;if(uCave.w>.5){vec3 q_=vW-uCave.xyz;float cu=dot(q_.xz,uCaveD),cv=dot(q_.xz,vec2(-uCaveD.y,uCaveD.x));if(cu>-2.&&cu<9.&&q_.y>.05&&length(vec2(cv,q_.y-1.2))<3.15+.35*sin(vW.y*2.3+cv))discard;}vec2 P=vW.xz;bool in_=all(lessThan(abs(P),vec2(${f1(HALF)})));vec4 tn=texture2D(uNrm,muv(P));vec3 mn=vec3(tn.x*2.-1.,0.,tn.y*2.-1.);mn.y=sqrt(max(.02,1.-dot(mn.xz,mn.xz)));float farN=in_?smoothstep(1500.,5000.,D):0.;Nw=normalize(mix(normalize(vNw),mn,farN));
 float n0=texture2D(uNoise,P/7.).r,n1=texture2D(uNoise,P/37.).g*.55+texture2D(uNoise,mat2(.8,-.6,.6,.8)*P/109.).r*.45,n2=texture2D(uNoise,P/173.).b,n3=mix(texture2D(uNoise,P/910.).r,texture2D(uNoise,P/6100.).g,smoothstep(1500.,7000.,D));float steep=1.-Nw.y,snow=vA.w,forest=vX.x,mud=vX.w,red=vC.a;
 float rw;vec4 f4=nearAt(P,rw);float rd=length(f4.xy)+(n0-.5)*2.6*exp(-D/160.),rv=length(f4.zw);float road=(1.-smoothstep(3.6,6.,rd))*step(.6,vW.y);float bank=1.-smoothstep(rw+5.,rw+20.,rv+(n1-.5)*12.);
-float ol_=smoothstep(14600.,16800.,max(abs(P.x),abs(P.y)));vec3 tint=pow(vC.rgb,vec3(2.2));tint=mix(vec3(dot(tint,vec3(.3,.59,.11))),tint,.72)*(.74+.52*n3)*(.86+.28*n2);{float tu_=step(P.x,-33000.)*step(abs(P.y+14000.),9000.)*exp(-D/55.);if(tu_>.02)tint=mix(tint,vec3(.1,.088,.045)*(.7+.6*n1),tu_*.85);} // between the rows of flowers lies soil, not colour
+float ol_=smoothstep(14600.,16800.,max(abs(P.x),abs(P.y)));vec3 tint=pow(vC.rgb,vec3(2.2));tint=mix(vec3(dot(tint,vec3(.3,.59,.11))),tint,.72)*(.74+.52*n3)*(.86+.28*n2);{float tu_=${within('P', TULIP)}*exp(-D/55.);if(tu_>.02)tint=mix(tint,vec3(.1,.088,.045)*(.7+.6*n1),tu_*.85);} // between the rows of flowers lies soil, not colour
 Wa=vec4(1.,0.,0.,0.);Wb=Wc=Wd=We=vec4(0.);float jt=(n0-.5)*.5+(n1-.5)*.5;
 over(1,smoothstep(.45,.75,n2+jt*.5+steep*1.6)*.8);over(3,smoothstep(.62,.8,n1+jt*.5)*.45*(1.-forest*.6));over(2,forest*smoothstep(.2,.55,forest+jt)*.95);over(17,max(smoothstep(.25,.6,vX.y+jt)*.95,forest*smoothstep(.42,.62,n1+jt*.5)*.7*(1.-snow)));over(3,mud*smoothstep(.35,.6,n1+jt*.6)*.9*(1.-.55*uMap));over(3,vA.y*.8);
 over(8,vA.z);over(6,red*.9);over(3,red*smoothstep(.4,.6,n1+jt*.4)*.55);over(9,red*smoothstep(.56,.7,n2+jt*.4)*.5);
-float sea=(1.-smoothstep(2.6,8.5,vW.y+(n1-.5)*5.))*(1.-mud)*(1.-vA.y);/* the low green lands: bulb fields and the drowned wood */sea*=1.-smoothstep(1.4,2.6,vW.y)*max(step(P.x,-32500.)*step(abs(P.y+14000.),9000.),step(27500.,P.x)*step(31500.,P.y));over(8,sea);if(vW.y<0.)over(9,smoothstep(-2.,-9.,vW.y)*.6);over(9,bank*(1.-mud*.8)*(1.-vA.z));
+float sea=(1.-smoothstep(2.6,8.5,vW.y+(n1-.5)*5.))*(1.-mud)*(1.-vA.y);/* the low green lands: bulb fields and the drowned wood */sea*=1.-smoothstep(1.4,2.6,vW.y)*max(${within('P', TULIP)},${within('P', SOUND)});over(8,sea);if(vW.y<0.)over(9,smoothstep(-2.,-9.,vW.y)*.6);over(9,bank*(1.-mud*.8)*(1.-vA.z));
 // cv_: hollows are above 0, ribs and crests below. Snow and rubble gather in the first, wind strips the second
 float cv_=0.;if(in_&&steep>.03){vec2 m_=muv(P);float e_=muv(P+vec2(38.,0.)).x-m_.x,h_=texture2D(uH,m_).r;cv_=(texture2D(uH,m_+vec2(e_,0.)).r+texture2D(uH,m_-vec2(e_,0.)).r+texture2D(uH,m_+vec2(0.,e_)).r+texture2D(uH,m_-vec2(0.,e_)).r)*.25-h_;cv_=clamp(cv_/9.,-1.,1.)*smoothstep(.03,.12,steep);}
 // streaks that run down the fall line: wide chutes, narrow runnels, and a fine broken edge

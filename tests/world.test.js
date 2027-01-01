@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { createWorld, decodeHeights, REGIONS, OLD, MID, N, H_RANGE, H_MIN, HALF, CELL, weights } from '../world.js';
+import { createWorld, decodeHeights, REGIONS, OLD, MID, N, H_RANGE, H_MIN, HALF, CELL, weights, was } from '../world.js';
+import { place } from '../tools/place.js';
 import { buildSettlements } from '../cities.js';
 import { chunk, plants } from '../gen.js';
 import { CAVES } from '../engine/cavemap.js';
@@ -32,8 +33,8 @@ test('terrain meets at chunk borders, and plants are repeatable', () => {
 // The look of the world may change; its geography may not. If you mean to move something, update these two values.
 const hash = x => crypto.createHash('sha256').update(x).digest('hex').slice(0, 16);
 test('land, rivers, roads and settlements have not moved', () => {
-  assert.equal(hash(fs.readFileSync(new URL('../data/world.json', import.meta.url))), '5f9e24754e61e6cb');
-  assert.equal(hash(JSON.stringify(settlements.map(e => [e.id, e.x, e.z, e.R]))), 'ae9b141e7630ce5f');
+  assert.equal(hash(fs.readFileSync(new URL('../data/world.json', import.meta.url))), 'cdd310feb125abc9');
+  assert.equal(hash(JSON.stringify(settlements.map(e => [e.id, e.x, e.z, e.R]))), 'dcbd5229fadfc79a');
 });
 // The first continent lies unchanged in the middle of the larger map
 test('the heartland is where it always was', async () => {
@@ -48,14 +49,17 @@ test('the heartland is where it always was', async () => {
   assert.ok(land > 15000, `${land}`); assert.equal(stray, 0, `${stray} points moved away from any new road`); assert.ok(moved < land * .1, `${moved} of ${land} points moved`);
   const first = settlements.filter(s => s.k < OLD && s.type !== 'bridge'); assert.equal(first.length, 38); assert.equal(hash(JSON.stringify(first.map(e => [e.id, e.x, e.z, e.R]))), '3f1974a7f5f006e1');
 });
-// The 64 km map of old, its first ring of outer lands included, lies unchanged inside the newest ring
-test('the lands known before the far ring have not changed', async () => {
-  const old = JSON.parse(fs.readFileSync(new URL('../tools/midland.json', import.meta.url))), n = 2560, o = (N - n) / 2, H = await decodeHeights(old.h, n), S = H_RANGE / 65535; let land = 0, moved = 0, stray = 0;
-  for (const k of ['roads', 'rivers', 'villages', 'bridges']) assert.deepEqual(data[k].slice(0, old[k].length), old[k], k);
-  const at = v => Math.round((v + HALF) / CELL), beside = new Set(); for (const r of data.roads.slice(old.roads.length)) for (let i = 1; i < r.length; i++) for (let t = 0; t < 1; t += .25) { const x = at(r[i - 1][0] + (r[i][0] - r[i - 1][0]) * t), z = at(r[i - 1][1] + (r[i][1] - r[i - 1][1]) * t); for (let a = -5; a <= 5; a++) for (let c = -5; c <= 5; c++) beside.add((z + a) * N + x + c); }
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = H[j * n + i] * S + H_MIN; if (a < 3.1) continue; land++; const q = (j + o) * N + i + o; if (Math.abs(W.H[q] * S + H_MIN - a) > .06) { moved++; if (!beside.has(q)) stray++; } }
-  assert.ok(land > 1e6, `${land}`); assert.equal(stray, 0, `${stray} of ${land} points moved away from any new road`); assert.ok(moved < land * .01, `${moved}`);
-  const first = settlements.filter(s => s.k < MID && s.type !== 'bridge'); assert.equal(hash(JSON.stringify(first.map(e => [e.id, e.x, e.z, e.R]))), 'e4e1c999f37a6309');
+// The ten lands that once lay in a ring round the old continent were each moved in one piece (tools/place.js)
+test('the older lands keep their ground, towns, rivers and roads where they now stand', async () => {
+  const raw = await place(), f1 = v => typeof v === 'number' ? Math.round(v * 10) / 10 : Array.isArray(v) ? v.map(f1) : v, P = { ...raw, roads: f1(raw.roads), rivers: raw.rivers.map(r => ({ ...r, pts: f1(r.pts) })), bridges: raw.bridges.map(b => ({ top: f1(b.top), pts: f1(b.pts) })) }, S = H_RANGE / 65535, at = v => Math.round((v + HALF) / CELL), beside = new Set(); let land = 0, moved = 0, stray = 0;
+  for (const k of ['roads', 'villages', 'bridges']) assert.deepEqual(data[k].slice(0, P[k].length), P[k], k); assert.deepEqual(data.rivers.slice(0, P.rivers.length), P.rivers);
+  for (const r of [...data.roads.slice(P.roads.length), ...data.rivers.slice(P.rivers.length).map(r => r.pts)]) for (let i = 1; i < r.length; i++) for (let t = 0; t < 1; t += .25) { const x = at(r[i - 1][0] + (r[i][0] - r[i - 1][0]) * t), z = at(r[i - 1][1] + (r[i][1] - r[i - 1][1]) * t); for (let a = -5; a <= 5; a++) for (let c = -5; c <= 5; c++) beside.add((z + a) * N + x + c); }
+  for (let q = 0; q < N * N; q++) { if (P.keep[q] !== 1 || P.H[q] < 13.1) continue; land++; if (Math.abs(W.H[q] * S + H_MIN - P.H[q]) > .06) { moved++; if (!beside.has(q)) stray++; } } // below 13 m, shores that now lie inland were lifted
+  assert.ok(land > 1e6, `${land}`); assert.equal(stray, 0, `${stray} of ${land} points moved away from any new road or river`); assert.ok(moved < land * .01, `${moved}`);
+  const first = settlements.filter(s => s.k < MID && s.type !== 'bridge' && (s.type !== 'village' || P.villages.some(v => v.x === s.x && v.z === s.z))); assert.equal(hash(JSON.stringify(first.map(e => [e.id, ...was(e.k, e.x, e.z).map(f1), e.R]))), 'e4e1c999f37a6309');
+});
+test('no land stands in a ring: distances, sizes and neighbours all differ', () => {
+  const out = REGIONS.slice(OLD), d = out.map(r => Math.hypot(r.x, r.z) / 1000).sort((a, b) => a - b); assert.ok(d.at(-1) - d[0] > 25, `${d}`);
 });
 test('every outer land has villages, a landmark and a road to its city', () => {
   for (let k = OLD; k < REGIONS.length; k++) { const c = settlements.find(s => s.k === k && s.type === 'city'); assert.equal(weights(c.x, c.z, new Float32Array(REGIONS.length)), k, c.name); assert.ok(settlements.filter(s => s.k === k && s.type === 'village').length >= 2, c.name); assert.ok(settlements.some(s => s.k === k && s.type === 'landmark'), c.name); let near = 1e9; for (let i = 0; i < 64; i++) near = Math.min(near, W.road(c.x + Math.cos(i / 32 * Math.PI) * c.R, c.z + Math.sin(i / 32 * Math.PI) * c.R)); assert.ok(near < 40, `${c.name}: nearest road ${near.toFixed(0)} m`); }
