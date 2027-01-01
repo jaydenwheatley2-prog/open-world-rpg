@@ -1,0 +1,1134 @@
+{
+"city:aldermoor": [
+"434434",
+"Good streets and castle; plain walls, black dashes on roofs, straight machine-cut timbers",
+"445445",
+"Hand-hewn bent timbers, sagging mossy roofs, carved boards with horned finials, jetty brackets; dashes softened"
+],
+"city:hvitgard": [
+"444434",
+"Strong overall; log walls show dashed lines where snow lies"
+],
+"city:hanamori": [
+"444444",
+"Convincing roofs and gardens"
+],
+"city:qasr-zahir": [
+"444444",
+"Domes, courtyards and markets read well"
+],
+"city:port-coralis": [
+"444444",
+"Domes, courtyards and markets read well"
+],
+"city:gravenholt": [
+"444444",
+"Moody and consistent"
+],
+"city:skarnvik": [
+"444444",
+"Moody and consistent"
+],
+"city:cindergate": [
+"323333",
+"Towers plain and repeated"
+],
+"city:vitrevane": [
+"323333",
+"Towers plain and repeated"
+],
+"city:isvarden": [
+"323333",
+"Towers plain and repeated"
+],
+"city:sylvanreach": [
+"333433",
+"Bare ground and smooth trunks under the tree houses"
+],
+"city:sporehollow": [
+"333433",
+"Mushroom caps have visible flat faces"
+],
+"city:albara": [
+"333333",
+"Roof edges show wood and brick patterns that do not belong on plaster"
+],
+"city:aetherholm": [
+"334434",
+"Island undersides were smooth brown lumps, falls were square pipes",
+"444544",
+"Craggy rock islands, arcing falls that fray into spray; crystals rooted in the rock"
+],
+"city:khar-dun": [
+"434434",
+"Sound, but needs a closer pass for weathering and small detail"
+],
+"city:stiltmere": [
+"434434",
+"Sound, but needs a closer pass for weathering and small detail"
+],
+"city:umbari": [
+"434434",
+"Sound, but needs a closer pass for weathering and small detail"
+],
+"city:ixquatl": [
+"434434",
+"Sound, but needs a closer pass for weathering and small detail"
+],
+"city:belmonte": [
+"434434",
+"Sound, but needs a closer pass for weathering and small detail"
+],
+"city:longyun": [
+"434434",
+"Sound, but needs a closer pass for weathering and small detail"
+],
+"village:*": [
+null,
+"Same houses as the region's city; not yet walked through one by one"
+],
+"landmark:the-singing-stones": [
+"222322",
+"Brick pattern on stones, lintels floating and out of line",
+"555455",
+"Carved standing stones and lintels that rest on each other, one leaning, altar in the middle"
+],
+"landmark:the-dragon-gate": [
+"223322",
+"Dragon was a chain of balls with a box head; gate plain",
+"555555",
+"Sculpted dragon with scales, claws, whiskers, horns and glowing eyes; gate with brackets, rafters and gold bands"
+],
+"landmark:fallen-colossus": [
+"222322",
+"Ball head, box nose, cylinder fingers, flat sword"
+],
+"landmark:wyrm-s-rest": [
+"222322",
+"Box ribs, ball skull, cone horns"
+],
+"landmark:the-elder-tree": [
+"223322",
+"Plain cylinder trunk on a cone"
+],
+"landmark:skyreach-gate": [
+"222322",
+"Boxes and gems"
+],
+"landmark:the-leaning-arches": [
+"323323",
+"Large flat-faced lumps"
+],
+"landmark:the-frozen-fleet": [
+"222322",
+"Flat hulls, plastic ice"
+],
+"landmark:the-fallen-star": [
+"221322",
+"Flat plastic spikes"
+],
+"landmark:the-salt-obelisks": [
+"222322",
+"Boxes with a brick pattern"
+],
+"landmark:the-grandmother-baobab": [
+"323333",
+"Cylinder trunk, tube branches"
+],
+"landmark:the-watching-heads": [
+"222322",
+"Ball and box heads with cylinder hats"
+],
+"landmark:the-broken-aqueduct": [
+"323333",
+"Box piers, otherwise believable"
+],
+"landmark:the-great-mooncap": [
+"222422",
+"Flat-faced cap; stalk has a brick pattern"
+],
+"landmark:mourncastle": [
+"322332",
+"Box walls, flat windows, moss over everything"
+],
+"landmark:the-stone-jarls": [
+"222322",
+"Boxes"
+],
+"bridge:stone": [
+"323333",
+"Plain slab on box piers; needs arches, parapets and wear"
+],
+"bridge:walk": [
+"444444",
+"Planks, posts and rope look right"
+],
+"house:timber_frame": [
+"434434",
+"Were dead straight and all alike",
+"555555",
+"Varied widths and tones, bent braces"
+],
+"house:tile_roof": [
+"434434",
+"Flat and even",
+"545555",
+"Deeper sag, gentle waves, moss cushions, softer gaps"
+],
+"house:barge_boards": [
+"334334",
+"Bare boards",
+"545555",
+"Scalloped edge and horned finial"
+],
+"house:jetty_brackets": [
+"334434",
+"Straight sticks",
+"545455",
+"Bowed consoles, bosses, iron straps"
+],
+"house:windows": [
+"444444",
+"Good depth, lead lines and shutters"
+],
+"house:doors": [
+"444444",
+"Good depth, lead lines and shutters"
+],
+"house:shutters": [
+"444444",
+"Good depth, lead lines and shutters"
+],
+"house:flower_boxes": [
+"444444",
+"Good depth, lead lines and shutters"
+],
+"house:ivy": [
+"444444",
+"Good depth, lead lines and shutters"
+],
+"house:dormers": [
+"444444",
+"Good depth, lead lines and shutters"
+],
+"house:chimneys": [
+"444444",
+"Good depth, lead lines and shutters"
+],
+"house:plaster_walls": [
+"434434",
+"Even walls; could use cracks and damp"
+],
+"house:stone_walls": [
+"434434",
+"Even walls; could use cracks and damp"
+],
+"house:log_walls": [
+"434434",
+"Even walls; could use cracks and damp"
+],
+"house:thatch_roof": [
+"434434",
+"Good; not remade"
+],
+"house:slate_roof": [
+"434434",
+"Good; not remade"
+],
+"house:leaf_roof": [
+"434434",
+"Good; not remade"
+],
+"house:shingle_roof": [
+"434434",
+"Good; not remade"
+],
+"house:turf_roof": [
+"434434",
+"Good; not remade"
+],
+"furniture:*": [
+null,
+"Seen only from room to room; needs its own close look"
+],
+"furniture:barrel": [
+"333333",
+"Twelve flat sides, hoops standing off",
+"555455",
+"Sixteen uneven bowed staves, sunken lid, riveted hoops (shared model)"
+],
+"furniture:barrels": [
+"333333",
+"Twelve flat sides, hoops standing off",
+"555455",
+"Sixteen uneven bowed staves, sunken lid, riveted hoops (shared model)"
+],
+"furniture:kegs": [
+"333333",
+"Twelve flat sides, hoops standing off",
+"555455",
+"Sixteen uneven bowed staves, sunken lid, riveted hoops (shared model)"
+],
+"prop:barrels": [
+"333333",
+"Twelve flat sides, hoops standing off",
+"555455",
+"Sixteen uneven bowed staves, sunken lid, riveted hoops"
+],
+"prop:barrelOne": [
+"333333",
+"Twelve flat sides, hoops standing off",
+"555455",
+"Sixteen uneven bowed staves, sunken lid, riveted hoops"
+],
+"prop:butt": [
+"333333",
+"Twelve flat sides, hoops standing off",
+"555455",
+"Sixteen uneven bowed staves, sunken lid, riveted hoops"
+],
+"prop:pots": [
+"333333",
+"Visible flat faces"
+],
+"prop:sacks": [
+"333333",
+"Visible flat faces"
+],
+"prop:crucible": [
+"333333",
+"Visible flat faces"
+],
+"prop:creels": [
+"333333",
+"Visible flat faces"
+],
+"prop:brazier": [
+"322322",
+"Flames are plain cones"
+],
+"prop:torch": [
+"322322",
+"Flames are plain cones"
+],
+"prop:bonfire": [
+"322322",
+"Flames are plain cones"
+],
+"prop:camp": [
+"322322",
+"Flames are plain cones"
+],
+"prop:bench": [
+"323323",
+"Plain slabs; no thickness, joints or wear"
+],
+"prop:benchStone": [
+"323323",
+"Plain slabs; no thickness, joints or wear"
+],
+"prop:tableOut": [
+"323323",
+"Plain slabs; no thickness, joints or wear"
+],
+"prop:trough": [
+"323323",
+"Plain slabs; no thickness, joints or wear"
+],
+"prop:hitch": [
+"323323",
+"Plain slabs; no thickness, joints or wear"
+],
+"prop:fence": [
+"323323",
+"Plain slabs; no thickness, joints or wear"
+],
+"prop:bush": [
+"222222",
+"Blobby or crude"
+],
+"prop:planter": [
+"222222",
+"Blobby or crude"
+],
+"prop:hives": [
+"222222",
+"Blobby or crude"
+],
+"prop:flowers": [
+"222222",
+"Blobby or crude"
+],
+"prop:weeds": [
+"222222",
+"Blobby or crude"
+],
+"prop:king": [
+"222322",
+"Crude figure"
+],
+"prop:founder": [
+"222322",
+"Crude figure"
+],
+"prop:rune": [
+"222322",
+"Shapeless lump"
+],
+"prop:crystal": [
+"322322",
+"Flat plastic look"
+],
+"prop:shroom": [
+"322322",
+"Flat plastic look"
+],
+"prop:obelisk": [
+"323333",
+"Plain"
+],
+"prop:bollard": [
+"323333",
+"Plain"
+],
+"prop:anchor": [
+"323333",
+"Plain"
+],
+"prop:wallLamp": [
+"323333",
+"Plain"
+],
+"prop:tent": [
+"323333",
+"Plain"
+],
+"prop:kiln": [
+"323333",
+"Plain"
+],
+"prop:belfry": [
+"333333",
+"Roof is too simple"
+],
+"prop:pebbles": [
+"333333",
+"Dark mossy stones look wrong on pale ground"
+],
+"prop:mill": [
+"444444",
+"Holds up close"
+],
+"prop:clock": [
+"444444",
+"Holds up close"
+],
+"prop:arch": [
+"444444",
+"Holds up close"
+],
+"prop:longship": [
+"444444",
+"Holds up close"
+],
+"prop:moonwell": [
+"444444",
+"Holds up close"
+],
+"prop:boat": [
+"444444",
+"Holds up close"
+],
+"prop:cart": [
+"444444",
+"Holds up close"
+],
+"prop:wagon": [
+"444444",
+"Holds up close"
+],
+"prop:pond": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:fountain": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:basin": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:well": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:stallFood": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:stallCloth": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:stallWares": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:stallFish": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:souk": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:smithy": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:watch": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:stable": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:shed": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:orecart": [
+"434444",
+"Good shape, could carry more wear"
+],
+"prop:*": [
+"434434",
+"Looked at in the overview sheet only: sound, needs finer wear and joints"
+],
+"plant:oakA": [
+"323333",
+"Thin straight trunk without roots, sparse crown",
+"555455",
+"Fluted twisting trunk, spreading roots, crooked limbs, full crown"
+],
+"plant:oakB": [
+"323333",
+"Thin trunk, no roots, sparse crown, boughs that float when seen from afar"
+],
+"plant:ashA": [
+"323333",
+"Thin trunk, no roots, sparse crown, boughs that float when seen from afar"
+],
+"plant:ashB": [
+"323333",
+"Thin trunk, no roots, sparse crown, boughs that float when seen from afar"
+],
+"plant:aspenA": [
+"323333",
+"Thin trunk, no roots, sparse crown, boughs that float when seen from afar"
+],
+"plant:aspenB": [
+"323333",
+"Thin trunk, no roots, sparse crown, boughs that float when seen from afar"
+],
+"plant:birch": [
+"323333",
+"Thin trunk, no roots, sparse crown, boughs that float when seen from afar"
+],
+"plant:willow": [
+"323333",
+"Thin trunk, no roots, sparse crown, boughs that float when seen from afar"
+],
+"plant:acacia": [
+"323333",
+"Thin trunk, no roots, sparse crown, boughs that float when seen from afar"
+],
+"plant:pineA": [
+"444444",
+"Good"
+],
+"plant:pineB": [
+"444444",
+"Good"
+],
+"plant:giant": [
+"434434",
+"Good size; roots are weak"
+],
+"plant:palm": [
+"323333",
+"Flat leaves"
+],
+"plant:cactus": [
+"323323",
+"Plain"
+],
+"plant:bush": [
+"222322",
+"Sparse"
+],
+"plant:dead": [
+"434444",
+"Fine"
+],
+"plant:crystal": [
+"321422",
+"Flat plastic faces"
+],
+"plant:shroomA": [
+"322422",
+"Smooth caps, no gills or spots"
+],
+"plant:shroomB": [
+"322422",
+"Smooth caps, no gills or spots"
+],
+"plant:shroomC": [
+"322422",
+"Smooth caps, no gills or spots"
+],
+"plant:rockA": [
+"333333",
+"Squashed flat-sided pebble shape",
+"444444",
+"Carved boulders with cut faces and cracks"
+],
+"plant:rockB": [
+"333333",
+"Squashed flat-sided pebble shape",
+"444444",
+"Carved boulders with cut faces and cracks"
+],
+"plant:rockC": [
+"333333",
+"Squashed flat-sided pebble shape",
+"444444",
+"Carved boulders with cut faces and cracks"
+],
+"small:bell": [
+"323333",
+"Flat star on a stick",
+"554555",
+"Moonbells: nodding bells on arching stems, broad leaves, faint glow at night"
+],
+"small:daisy": [
+"323333",
+"Thin and flat"
+],
+"small:butter": [
+"323333",
+"Thin and flat"
+],
+"small:lavender": [
+"323333",
+"Thin and flat"
+],
+"small:heather": [
+"323333",
+"Thin and flat"
+],
+"small:fern": [
+"444444",
+"Good"
+],
+"small:grass": [
+"444444",
+"Good"
+],
+"small:reed": [
+"444444",
+"Good"
+],
+"small:log": [
+"444444",
+"Good"
+],
+"small:stump": [
+"444444",
+"Good"
+],
+"small:stick": [
+"444444",
+"Good"
+],
+"small:lily": [
+"433444",
+"Fine"
+],
+"small:mush": [
+"433444",
+"Fine"
+],
+"small:pebble": [
+"433333",
+"Too dark on salt and snow"
+],
+"sculpt:dragonBody": [
+"555555",
+"New"
+],
+"sculpt:dragonHead": [
+"555555",
+"New"
+],
+"sculpt:menhir1": [
+"555455",
+"New"
+],
+"sculpt:menhir2": [
+"555455",
+"New"
+],
+"sculpt:menhir3": [
+"555455",
+"New"
+],
+"sculpt:menhir4": [
+"555455",
+"New"
+],
+"sculpt:lintel1": [
+"555455",
+"New"
+],
+"sculpt:lintel2": [
+"555455",
+"New"
+],
+"sculpt:isle": [
+"544455",
+"New"
+],
+"sculpt:boulderA": [
+"444444",
+"New; a little soft"
+],
+"sculpt:boulderB": [
+"444444",
+"New; a little soft"
+],
+"sculpt:boulderC": [
+"444444",
+"New; a little soft"
+],
+"shape:*": [
+"323333",
+"A plain solid. Fine far away; landmarks that use it close up need sculpted parts instead"
+],
+"hero:boy_face": [
+"544444",
+"Shaped to your pictures; left alone on purpose"
+],
+"hero:girl_face": [
+"544444",
+"Shaped to your pictures; left alone on purpose"
+],
+"hero:boy_body": [
+"444444",
+"Good"
+],
+"hero:girl_body": [
+"444444",
+"Good"
+],
+"hero:hands": [
+"444444",
+"Good"
+],
+"hero:hair_cropped": [
+"444444",
+"Good"
+],
+"hero:hair_tousled": [
+"444444",
+"Good"
+],
+"hero:hair_spiky": [
+"444444",
+"Good"
+],
+"hero:hair_curtain": [
+"444444",
+"Good"
+],
+"hero:hair_swept": [
+"444444",
+"Good"
+],
+"hero:hair_topknot": [
+"444444",
+"Good"
+],
+"hero:hair_tied": [
+"444444",
+"Good"
+],
+"hero:hair_curly": [
+"444444",
+"Good"
+],
+"hero:hair_long": [
+"444444",
+"Good"
+],
+"hero:hair_bob": [
+"444444",
+"Good"
+],
+"hero:hair_ponytail": [
+"444444",
+"Good"
+],
+"hero:hair_twintails": [
+"444444",
+"Good"
+],
+"hero:hair_braid": [
+"444444",
+"Good"
+],
+"hero:hair_bun": [
+"444444",
+"Good"
+],
+"hero:hair_wavy": [
+"444444",
+"Good"
+],
+"hero:adventurer_outfit": [
+"432433",
+"Flat colour, no weave, grain or wear",
+"444444",
+"Woven creased cloth, grained and scuffed leather, beaten metal, raised gold thread, dust at the hem"
+],
+"hero:ranger_outfit": [
+"432433",
+"Flat colour, no weave, grain or wear",
+"444444",
+"Woven creased cloth, grained and scuffed leather, beaten metal, raised gold thread, dust at the hem"
+],
+"hero:cloak": [
+"432433",
+"Flat colour, no weave, grain or wear",
+"444444",
+"Woven creased cloth, grained and scuffed leather, beaten metal, raised gold thread, dust at the hem"
+],
+"hero:sword": [
+"433434",
+"Plain blade and grip; needs engraving and a better guard"
+],
+"land:grass_ground": [
+"444444",
+"Good"
+],
+"land:earth": [
+"444444",
+"Good"
+],
+"land:rock_face": [
+"444444",
+"Good"
+],
+"land:sand": [
+"444444",
+"Good"
+],
+"land:snow_ground": [
+"444444",
+"Good"
+],
+"land:mud": [
+"444444",
+"Good"
+],
+"land:gravel": [
+"444444",
+"Good"
+],
+"land:cobbles": [
+"444444",
+"Good"
+],
+"land:farmland": [
+"444444",
+"Good"
+],
+"land:forest_floor": [
+"444444",
+"Good"
+],
+"land:salt_flat": [
+"444444",
+"Good"
+],
+"land:ice": [
+"444444",
+"Good"
+],
+"land:mountains": [
+"444444",
+"Good"
+],
+"land:sea": [
+"444444",
+"Good"
+],
+"land:lakes": [
+"444444",
+"Good"
+],
+"land:lava": [
+"333333",
+"Small orange slivers float above the ground near Cindergate"
+],
+"land:rivers": [
+"444444",
+"Moving pattern was smeared flat on slopes",
+"444455",
+"Pattern now travels at the speed of the water"
+],
+"land:cliff_waterfalls": [
+"222222",
+"Flat plates with gaps on cliffs",
+"444455",
+"One unbroken fall that follows the rock, churning landings, spray"
+],
+"land:sky_island_waterfalls": [
+"222322",
+"Square pipes",
+"444444",
+"Arcing streams that fray into mist"
+],
+"land:caves": [
+"333333",
+"Black entrances and simple walls; needs a closer look"
+],
+"sky:sky": [
+"444444",
+"Good"
+],
+"sky:sun": [
+"444444",
+"Good"
+],
+"sky:moon": [
+"444444",
+"Good"
+],
+"sky:stars": [
+"444444",
+"Good"
+],
+"sky:rain": [
+"444444",
+"Good"
+],
+"sky:snowfall": [
+"444444",
+"Good"
+],
+"sky:lightning": [
+"444444",
+"Good"
+],
+"sky:fog": [
+"444444",
+"Good"
+],
+"sky:fireflies": [
+"444444",
+"Good"
+],
+"sky:chimney_smoke": [
+"444444",
+"Good"
+],
+"sky:lantern_light": [
+"444444",
+"Good"
+],
+"sky:god_rays": [
+"444444",
+"Good"
+],
+"sky:clouds": [
+"434434",
+"Blocky or streaky patches inside some clouds"
+],
+"sky:fire": [
+"322322",
+"Plain cones"
+],
+"lists": {
+"house": [
+"timber_frame",
+"plaster_walls",
+"stone_walls",
+"log_walls",
+"barge_boards",
+"jetty_brackets",
+"tile_roof",
+"thatch_roof",
+"slate_roof",
+"leaf_roof",
+"shingle_roof",
+"turf_roof",
+"windows",
+"doors",
+"shutters",
+"flower_boxes",
+"dormers",
+"chimneys",
+"ivy"
+],
+"plant": [
+"oakA",
+"oakB",
+"ashA",
+"ashB",
+"aspenA",
+"aspenB",
+"birch",
+"giant",
+"pineA",
+"pineB",
+"dead",
+"bush",
+"palm",
+"cactus",
+"acacia",
+"crystal",
+"shroomA",
+"shroomB",
+"shroomC",
+"rockA",
+"rockB",
+"rockC"
+],
+"small": [
+"grass",
+"daisy",
+"butter",
+"bell",
+"lavender",
+"heather",
+"reed",
+"fern",
+"mush",
+"stick",
+"log",
+"stump",
+"lily",
+"pebble"
+],
+"sculpt": [
+"dragonBody",
+"dragonHead",
+"menhir1",
+"menhir2",
+"menhir3",
+"menhir4",
+"lintel1",
+"lintel2",
+"isle",
+"boulderA",
+"boulderB",
+"boulderC"
+],
+"shape": [
+"box",
+"gable",
+"cyl",
+"cone",
+"hip",
+"blob",
+"gem",
+"pagoda",
+"ball",
+"hex",
+"hexcone",
+"trunk",
+"trunkcap",
+"dome",
+"leaf",
+"hull",
+"sail",
+"rock"
+],
+"hero": [
+"boy_face",
+"girl_face",
+"boy_body",
+"girl_body",
+"hands",
+"hair_cropped",
+"hair_tousled",
+"hair_spiky",
+"hair_curtain",
+"hair_swept",
+"hair_topknot",
+"hair_tied",
+"hair_curly",
+"hair_long",
+"hair_bob",
+"hair_ponytail",
+"hair_twintails",
+"hair_braid",
+"hair_bun",
+"hair_wavy",
+"adventurer_outfit",
+"ranger_outfit",
+"cloak",
+"sword"
+],
+"land": [
+"grass_ground",
+"earth",
+"rock_face",
+"sand",
+"snow_ground",
+"mud",
+"gravel",
+"cobbles",
+"farmland",
+"forest_floor",
+"salt_flat",
+"ice",
+"mountains",
+"sea",
+"lakes",
+"lava",
+"rivers",
+"cliff_waterfalls",
+"sky_island_waterfalls",
+"caves"
+],
+"sky": [
+"sky",
+"sun",
+"moon",
+"stars",
+"rain",
+"snowfall",
+"lightning",
+"fog",
+"fireflies",
+"chimney_smoke",
+"lantern_light",
+"god_rays",
+"clouds",
+"fire"
+],
+"none": [
+"NPCs",
+"Enemies",
+"Bosses",
+"Animals",
+"Armour and weapons to pick up (only the hero's own sword and clothes exist)",
+"Chests to open (chests are furniture only)",
+"Spell effects"
+]
+}
+}

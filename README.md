@@ -66,6 +66,11 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `tools/bake.js`, `land.js` | Makes `tools/heartland.json`, the middle of the map: erosion, rivers and roads |
 | `tools/bake-outer.js` | Raises the ten outer lands around it and makes `data/world.json` |
 | `tools/peaks.js` | Carves the mountains in `data/world.json` with running water and rockfall, leaving towns, roads and rivers alone. Run it once per bake: it starts from the uncarved map |
+| `engine/models.js` | Loads the sculpted models in `data/models.bin` |
+| `tools/sculpt.js`, `sculpt-dragon.js`, `sculpt-kit.js` | Sculpts those models. Run `MESHOPT=<folder of meshoptimizer> node tools/sculpt.js [names]` |
+| `tools/oak.js` | Grows the great oak. Run it after `trees.cjs` |
+| `tools/review.js`, `review.json` | Writes `ASSET_REVIEW.md` |
+| `tools/gallery.js` | Shows chosen models side by side in the game, for reviewing |
 | `tools/textures.py`, `trees.cjs` | Make `textures/` and `data/trees.json` from the sources in `CREDITS.md` |
 
 After changing region positions, city sizes or land shape in `world.js` or `tools/bake.js`, run `npm run bake`. Run `npm test` to check the world. To split the slow town tests over three processes, run them with `PART=0/3`, `PART=1/3` and `PART=2/3`. One test fails if any land, river, road or settlement moves, so changes to the look cannot shift the map by accident.
@@ -99,6 +104,6 @@ Sources and licences of the textures and models are in `CREDITS.md`.
 - Doors do not swing. Most shops and about a third of homes stand open; the rest stay shut.
 - Castles, walls and other great buildings are detailed outside only in part, and most cannot be explored inside.
 - City sizes on the map are exaggerated up to about three times so they can be seen.
-- Speed has not been measured on a real graphics card. Detail drops by itself if frames are slow.
+- Speed has not been measured on a real graphics card (see `PROGRESS.md` for what was measured). Detail drops by itself if frames are slow.
 - The hero stands in water rather than swimming, and tight corners between walls switch to first person.
 - Water reflects the sky and nearby shapes on screen, not things outside the view.

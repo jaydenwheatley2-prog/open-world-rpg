@@ -31,6 +31,8 @@ The other materials, the cloud noise, and the palm and fern leaves are generated
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+**Sculpted models** in `data/models.bin` (dragon, standing stones, sky islands, boulders) and the great oak `oakA` are original work, made by `tools/sculpt.js`, `tools/sculpt-dragon.js` and `tools/oak.js` in this repository. [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT, Arseny Kapoulkine) is used only while making them, to thin the meshes; none of it is shipped with the game.
+
 **The heroes' bodies and hands** are made from the [MakeHuman](http://www.makehumancommunity.org) base mesh and targets, released under CC0 1.0 (Copyright Data Collection AB, Joel Palmius, Jonas Hauquier). They came through the npm package `ara3d-data` 1.4.0. Their heads, faces, hair, clothes, cloth textures and all their movement are made by the code in this repository.
 
 **[Three.js](https://threejs.org)** 0.170.0 (MIT) is loaded from jsDelivr when the page opens.
