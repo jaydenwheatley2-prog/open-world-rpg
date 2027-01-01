@@ -10,6 +10,8 @@ import { U, V3, makeNoise, light, now, setWeather, tickWeather, weatherChanged }
 import { makeSky } from './engine/sky.js';
 import { loadMaterials, makeGround, makeShade } from './engine/ground.js';
 import { makePlants } from './engine/plants.js';
+import { loadModels, mirror as flip } from './engine/models.js';
+import { addModels } from './engine/shapes.js';
 import { makeCaves, inCave } from './engine/caves.js';
 import { makeBuildings } from './engine/build.js';
 import { makeWater } from './engine/water.js';
@@ -25,7 +27,7 @@ const LEVELS = { low: { msaa: 0, tex: 512, imp: 64, dome: 512, steps: '76', tile
 const fixed = window.__shot, level = fixed?.level || (LEVELS[store.get('orrendal-quality')] ? store.get('orrendal-quality') : touch ? 'low' : 'medium'), q = LEVELS[level];
 
 // ---------- load ----------
-const res = await fetch('data/world.json'), rd = res.body.getReader(), bits = []; let got = 0;
+const carved = loadModels(), res = await fetch('data/world.json'), rd = res.body.getReader(), bits = []; let got = 0;
 for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); got += value.length; note(`Unrolling the map, ${(got / 1e6).toFixed(1)} MB`); }
 const data = JSON.parse(await new Blob(bits).text()), H = await decodeHeights(data.h); delete data.h; note('Raising the mountains'); await new Promise(r => setTimeout(r, 20));
 const W = createWorld(H, data), { settlements, floors } = buildSettlements(W), places = settlements.filter(s => s.type !== 'bridge');
@@ -66,7 +68,7 @@ function visit(n) { const d = dist(n, cam.position), ok = need(n, d); if (n.s > 
 function updateTerrain() { frame++; missing = 0; for (const n of nodes.values()) if (n.mesh) n.mesh.visible = false; visit(node(-ROOT / 2, -ROOT / 2, ROOT)); if (frame % 30 === 0) for (const [k, n] of nodes) if (frame - n.seen > 240) { if (n.job) n.job.dead = true; if (n.mesh) { terrain.remove(n.mesh); n.mesh.geometry.dispose(); } nodes.delete(k); } }
 
 // ---------- everything that stands on the land ----------
-q.ask = ask; const plants = await makePlants(R, scene, q); note('Building the cities'); await new Promise(r => setTimeout(r, 20));
+q.ask = ask; addModels(await carved, flip); const plants = await makePlants(R, scene, q); note('Building the cities'); await new Promise(r => setTimeout(r, 20));
 const { homes, smokes, eaves, falls } = makeBuildings(scene, W, settlements, plants), water = makeWater(top, W, falls), caves = makeCaves(scene, W, plants), towns = makeTowns(R, scene, W, settlements, floors, smokes, q, ask);
 const sound = makeSound(); let heard = null; let hour = 16.5, day = 12, flow = false, treeR = q.treeR;
 
@@ -163,7 +165,7 @@ function tick(t0) { const dt = Math.min((t0 - last) / 1000, .1); last = t0; tick
   if (t0 - hudT > 250) { hudT = t0; if ($('see').getAttribute('aria-pressed') !== String(!!room.face)) $('see').setAttribute('aria-pressed', !!room.face); document.body.classList.toggle('facing', !!room.face && walk); const c = places.find(s => Math.hypot(s.x - p.x, s.z - p.z) < (s.type === 'city' ? s.R * 1.9 : Math.max(s.R * 2 + 40, s.top * 1.6)) && Math.abs(s.y - p.y) < 1200); if (mode !== 'map') { $('where').textContent = c ? c.name : regionAt(p.x, p.z); $('sub').textContent = c ? regionAt(c.x, c.z) : `${Math.round(alt)} m above ground`; } else { $('where').textContent = 'Orrendal'; $('sub').textContent = `${data.landKm2} km² of land, twenty regions`; } $('needle').style.transform = `rotate(${mode === 'map' ? map.a : yaw}rad)`; }
   if (!fixed && !document.hidden && !missing) { slow = dt > .036 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && ratio > .6) { ratio = Math.max(.6, ratio * .82); treeR = Math.max(1100, treeR * .85); slow = 0; size(); } }
   requestAnimationFrame(tick); }
-want.d = fit(); map.d = want.d * 1.12; window.world = { plants, towns, sound, settlements, get mode() { return mode; }, visitPlace, byId, drop, setMode, show, SCENES, now, fx, U, W, set hour(v) { hour = v; snap = true; }, set day(v) { day = v; snap = true; }, sky(n) { now.auto = false; setWeather(n, true); snap = true; }, cam, map, want, get busy() { return missing + jobs.length + wait.size + (towns.ready < 1); }, look(y, p) { yaw = y; pitch = p; }, setWalk, R, floorAt, get hero() { return hero; }, recut, redye, refit, reeye, swap, me, room, feel, body, put(x, y, z) { cam.position.set(x, y + EYE, z); setWalk(true); snap = true; follow(1); } };
+want.d = fit(); map.d = want.d * 1.12; window.world = { scene, homes, plants, towns, sound, settlements, get mode() { return mode; }, visitPlace, byId, drop, setMode, show, SCENES, now, fx, U, W, set hour(v) { hour = v; snap = true; }, set day(v) { day = v; snap = true; }, sky(n) { now.auto = false; setWeather(n, true); snap = true; }, cam, map, want, get busy() { return missing + jobs.length + wait.size + (towns.ready < 1); }, look(y, p) { yaw = y; pitch = p; }, setWalk, R, floorAt, get hero() { return hero; }, recut, redye, refit, reeye, swap, me, room, feel, body, put(x, y, z) { cam.position.set(x, y + EYE, z); setWalk(true); snap = true; follow(1); } };
 const route = () => { const s = byId(location.hash.slice(1)); if (s && s !== here) visitPlace(s); }; addEventListener('hashchange', route);
 const boot = d => { if (d?.p) { setMode('world'); setWalk(d.w); cam.position.set(...d.p); yaw = d.y; pitch = d.t; if (d.w) seat(); hour = d.h; $('time').value = hour; clock(); snap = true; } else route(); }; const hot = window.claude?.hot; hot?.snapshot?.(() => mode === 'map' ? { h: hour } : { p: (walk ? me : cam.position).toArray(), y: yaw, t: pitch, h: hour, w: walk }); hot?.ready ? hot.ready(boot) : boot(hot?.data);
 if (innerWidth >= 1000) panel(true); 
