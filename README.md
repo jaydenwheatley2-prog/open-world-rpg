@@ -46,7 +46,7 @@ Then open http://localhost:8080. It needs Python 3 for the local server, and an 
 | `town/houses.js`, `furniture.js`, `kit.js` | Builds each house, its roof, windows and furnished rooms |
 | `town/props.js` | Stalls, carts, wells, fences, boats and about 100 other things |
 | `town/block.js` | Joins neighbouring houses into one light piece, so a whole town can be drawn at once |
-| `town/work.js`, `eased.js` | Runs that in the background; small shifts that stop houses overlapping |
+| `town/work.js`, `eased.js` | Runs that in the background; small shifts that keep at least 3.4 m between houses (made by `tools/ease-run.mjs`) |
 | `engine/hero.js` | The hero: loading, and the anime look (cel shading, ink outlines, drawn eyes and mouth, hair) |
 | `engine/hero-gait.js` | How the hero stands, walks, runs, jumps and sets their feet on the ground |
 | `engine/hero-face.js` | Expressions, blinking, glances and breath |
